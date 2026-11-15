@@ -77,11 +77,11 @@ test('rating stats break listings down by Strong/Moderate/Weak/Unscored', functi
 
 test('usage stats sum cost and tokens across llm_calls in range, independent of any user', function () {
     LlmCall::create([
-        'context' => 'listing:1', 'model' => 'claude-sonnet-5', 'input_tokens' => 100, 'output_tokens' => 50,
+        'context' => 'listing:1', 'model' => 'claude-sonnet-5', 'input_tokens' => 100, 'output_tokens' => 50, 'cache_read_input_tokens' => 1000, 'cache_creation_input_tokens' => 10,
         'cost_usd' => 0.05, 'duration_ms' => 1000, 'outcome' => 'ok', 'created_at' => now()->subHour(),
     ]);
     LlmCall::create([
-        'context' => 'listing:2', 'model' => 'claude-sonnet-5', 'input_tokens' => 200, 'output_tokens' => 75,
+        'context' => 'listing:2', 'model' => 'claude-sonnet-5', 'input_tokens' => 200, 'output_tokens' => 75, 'cache_read_input_tokens' => 2000, 'cache_creation_input_tokens' => 20,
         'cost_usd' => 0.08, 'duration_ms' => 1200, 'outcome' => 'ok', 'created_at' => now()->subHour(),
     ]);
     LlmCall::create([
@@ -97,6 +97,8 @@ test('usage stats sum cost and tokens across llm_calls in range, independent of 
         'cost_usd' => 0.13,
         'input_tokens' => 300,
         'output_tokens' => 125,
+        'cache_read_input_tokens' => 3000,
+        'cache_creation_input_tokens' => 30,
     ]);
 });
 
@@ -182,5 +184,7 @@ test('last_run usage counts only calls tagged with that run, not ones that merel
         'cost_usd' => 0.05,
         'input_tokens' => 100,
         'output_tokens' => 50,
+        'cache_read_input_tokens' => 0,
+        'cache_creation_input_tokens' => 0,
     ]);
 });

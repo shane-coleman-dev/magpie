@@ -70,3 +70,15 @@ test('status cannot be set back to "new" through this endpoint', function () {
         ->patchJson("/api/listings/{$listing->id}/status", ['status' => 'new'])
         ->assertUnprocessable();
 });
+
+test('index paginates and reports the last page so clients can load every listing', function () {
+    $user = User::factory()->create();
+    Listing::factory()->for($user)->count(30)->create();
+
+    $first = $this->actingAs($user)->getJson('/api/listings')->assertOk();
+    expect($first->json('data'))->toHaveCount(25);
+    expect($first->json('meta.last_page'))->toBe(2);
+
+    $second = $this->actingAs($user)->getJson('/api/listings?page=2')->assertOk();
+    expect($second->json('data'))->toHaveCount(5);
+});

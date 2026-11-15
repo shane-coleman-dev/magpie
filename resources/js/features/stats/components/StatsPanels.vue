@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, watch } from 'vue'
 import { useDashboardStats } from '../composables/useDashboardStats'
-import { formatCount, formatUsd } from '@/shared/lib/format'
+import { formatCount, formatTokens, formatUsd } from '@/shared/lib/format'
 import { describeRange } from '../constants'
-import type { StatsRange } from '../types'
+import type { StatsRange, UsageStats } from '../types'
 import RatingDonut from './RatingDonut.vue'
 import StatTile from './StatTile.vue'
 
@@ -15,6 +15,9 @@ import StatTile from './StatTile.vue'
 const props = defineProps<{ refreshKey?: string }>()
 
 const { ratings, sources, usage, load } = useDashboardStats()
+
+const totalTokens = (u?: UsageStats) =>
+    u ? u.input_tokens + u.output_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens : 0
 
 const range = reactive<Record<'ratings' | 'email' | 'feeds' | 'browser' | 'cost', StatsRange>>({
     ratings: 'last_run',
@@ -81,8 +84,9 @@ watch(() => props.refreshKey, load)
                     <span class="mr-1 text-zinc-500">≈</span>{{ formatUsd(usage[r]?.data.cost_usd ?? 0) }}
                 </div>
                 <div class="mt-1 text-xs text-zinc-500">
-                    {{ formatCount(usage[r]?.data.calls ?? 0) }} calls · API-equivalent
+                    {{ formatCount(usage[r]?.data.calls ?? 0) }} calls · {{ formatTokens(totalTokens(usage[r]?.data)) }} tokens
                 </div>
+                <div class="text-xs text-zinc-500">API-equivalent</div>
                 <div class="text-xs text-zinc-500">{{ describeRange(usage[r]?.meta) }}</div>
             </template>
         </StatTile>

@@ -58,8 +58,19 @@ const statsRefreshKey = computed(() =>
 async function loadListings() {
     loading.value = true
     try {
-        const { data } = await api.get<{ data: Listing[] }>('/api/listings')
-        listings.value = data.data
+        // The API paginates; the dashboard filters and tabs client-side, so it needs every page.
+        const all: Listing[] = []
+        let page = 1
+        let lastPage = 1
+
+        do {
+            const { data } = await api.get<{ data: Listing[]; meta: { last_page: number } }>('/api/listings', { params: { page } })
+            all.push(...data.data)
+            lastPage = data.meta.last_page
+            page++
+        } while (page <= lastPage)
+
+        listings.value = all
     } finally {
         loading.value = false
     }
