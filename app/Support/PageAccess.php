@@ -95,6 +95,64 @@ final class PageAccess
         return ['verdict' => $verdict, 'reason' => $reason, 'text' => $text];
     }
 
+    /**
+     * Interstitial wording that survives into a real browser's rendered
+     * text when a bot check still blocks it (the HTML-only markers above
+     * aren't visible text). Only checked on short pages.
+     */
+    private const RENDERED_CHALLENGE_PATTERNS = [
+        '/verify (that )?you are (a )?human/i',
+        '/checking (if the site connection is secure|your browser)/i',
+        '/press\s*&\s*hold/i',
+        '/are you a robot/i',
+        '/unusual traffic from your (computer|network)/i',
+        '/enable javascript and cookies to continue/i',
+        '/access denied.{0,200}reference\s*#/is',
+    ];
+
+    /** Above this much rendered text, a challenge phrase is just a mention. */
+    private const RENDERED_CHALLENGE_MAX_TEXT = 5000;
+
+    /**
+     * The browser tier's counterpart to assess(): judges a page a real
+     * browser already rendered (visible text + title, no markup or
+     * headers). The caller handles 404/410 from the status it got.
+     *
+     * @return array{verdict: self::READABLE|self::NEEDS_BROWSER, reason: ?string}
+     */
+    public function assessRendered(string $text, string $title): array
+    {
+        $text = trim($text);
+
+        [$verdict, $reason] = match (true) {
+            $this->looksLikeRenderedChallenge($text, $title) => [self::NEEDS_BROWSER, 'Bot protection challenge still shown in the browser'],
+            $this->looksLikeLoginWall($text) => [self::NEEDS_BROWSER, 'Page content indicates a sign-in wall'],
+            mb_strlen($text) < (int) config('magpie.enrichment.min_body_length') => [self::NEEDS_BROWSER, 'Rendered page has almost no text'],
+            default => [self::READABLE, null],
+        };
+
+        return ['verdict' => $verdict, 'reason' => $reason];
+    }
+
+    private function looksLikeRenderedChallenge(string $text, string $title): bool
+    {
+        if (preg_match('/^\s*just a moment/i', $title) === 1) {
+            return true;
+        }
+
+        if (mb_strlen($text) > self::RENDERED_CHALLENGE_MAX_TEXT) {
+            return false;
+        }
+
+        foreach (self::RENDERED_CHALLENGE_PATTERNS as $pattern) {
+            if (preg_match($pattern, $text) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function isBotChallenge(Response $response, string $body): bool
     {
         if ($response->header('cf-mitigated') === 'challenge') {

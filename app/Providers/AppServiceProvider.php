@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Browser\SshBrowserFetcher;
+use App\Contracts\BrowserFetcher;
 use App\Contracts\LlmDriver;
 use App\Contracts\Notifier;
 use App\Inbox\EmailParserRegistry;
@@ -32,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(MailSource::class, ImapMailSource::class);
+
+        $this->app->bind(BrowserFetcher::class, SshBrowserFetcher::class);
 
         $this->app->bind(Notifier::class, PushoverNotifier::class);
 

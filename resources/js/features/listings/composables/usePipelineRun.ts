@@ -6,6 +6,7 @@ export const pipelineStages = [
     { key: 'intake', label: 'Pulling email and sites' },
     { key: 'stub_filter', label: 'Filtering new listings' },
     { key: 'enrichment', label: 'Fetching job pages' },
+    { key: 'browser', label: 'Opening blocked pages in Chrome' },
     { key: 'hard_filter', label: 'Applying hard filters' },
     { key: 'scoring', label: 'Scoring with Claude' },
     { key: 'confirmation_check', label: 'Checking application confirmations' },

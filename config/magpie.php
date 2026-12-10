@@ -64,6 +64,25 @@ return [
         'min_body_length' => env('MAGPIE_ENRICHMENT_MIN_BODY_LENGTH', 200),
     ],
 
+    'browser' => [
+        // Spec section 5's browser tier: listings the plain fetch parked as
+        // needs_browser are loaded in the shared Chrome VM (over SSH, a
+        // forced command that only fetches). Off until switched on.
+        'enabled' => (bool) env('MAGPIE_BROWSER_ENABLED', false),
+        // Host alias from the app user's ~/.ssh/config (key, user, pinned host key).
+        'ssh_host' => env('MAGPIE_BROWSER_SSH_HOST', 'chrome'),
+        'ssh_binary' => env('MAGPIE_BROWSER_SSH_BINARY', 'ssh'),
+        // Per fetch, including waiting for the Chrome VM's one-at-a-time lock.
+        'timeout' => env('MAGPIE_BROWSER_TIMEOUT', 240),
+        // Tries per listing before it stays needs_browser for good.
+        'max_attempts' => env('MAGPIE_BROWSER_MAX_ATTEMPTS', 2),
+        // Fetches per run (the Chrome VM spaces them ~8 s apart).
+        'max_per_run' => env('MAGPIE_BROWSER_MAX_PER_RUN', 60),
+        // Never sent to the browser (ToS / account risk); they stay
+        // needs_browser for the owner to open by hand. Comma separated.
+        'skip_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAGPIE_BROWSER_SKIP_HOSTS', 'linkedin.com'))))),
+    ],
+
     'run' => [
         // Spec section 8 "Run behavior": a global wall-clock cap for the
         // whole run, plus a smaller per-stage cap so one slow stage

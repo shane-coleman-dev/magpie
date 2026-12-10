@@ -42,6 +42,7 @@ final class RunOrchestratorService
         private readonly EmailIntakeService $emailIntake,
         private readonly ListingFilterService $filterService,
         private readonly ListingEnrichmentService $enrichmentService,
+        private readonly BrowserEnrichmentService $browserEnrichment,
         private readonly ListingScoringService $scoringService,
         private readonly ApplicationConfirmationService $confirmationService,
         private readonly Notifier $notifier,
@@ -91,6 +92,13 @@ final class RunOrchestratorService
 
             if ($this->withinBudget($globalDeadline)) {
                 $stats['enrichment'] = $this->timed(fn () => $this->runEnrichmentStage($user, $this->stageDeadline($globalDeadline)));
+                $this->broadcastProgress($run, $user, 'running', $stats);
+            }
+
+            if ($this->withinBudget($globalDeadline)) {
+                $stats['browser'] = BrowserEnrichmentService::enabled()
+                    ? $this->timed(fn () => $this->runBrowserStage($user, $this->stageDeadline($globalDeadline)))
+                    : ['enabled' => false];
                 $this->broadcastProgress($run, $user, 'running', $stats);
             }
 
@@ -307,6 +315,55 @@ final class RunOrchestratorService
 
             $outcome = $this->enrichmentService->enrich($listing);
             $stats[$outcome] = ($stats[$outcome] ?? 0) + 1;
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Spec section 5's browser tier: listings the plain fetch parked as
+     * needs_browser go through the Chrome VM, newest first, up to
+     * max_per_run real fetches. A readable result lands in 'fetched', so
+     * the hard filter and scoring stages that follow pick it up in this
+     * same run. Skipped hosts and capped listings cost nothing.
+     *
+     * @return array{fetched: int, still_blocked: int, failed: int, enrichment_failed: int, skipped: int, timed_out: bool, capped: bool}
+     */
+    private function runBrowserStage(User $user, Carbon $deadline): array
+    {
+        $stats = ['fetched' => 0, 'still_blocked' => 0, 'failed' => 0, 'enrichment_failed' => 0, 'skipped' => 0, 'timed_out' => false, 'capped' => false];
+        $max = (int) config('magpie.browser.max_per_run');
+        $sent = 0;
+
+        $query = Listing::where('user_id', $user->id)
+            ->where('state', 'needs_browser')
+            ->where('browser_attempts', '<', (int) config('magpie.browser.max_attempts'))
+            ->orderByDesc('first_seen_at')
+            ->orderByDesc('id');
+
+        foreach ($this->listingsOf($query) as $listing) {
+            if (! $this->browserEnrichment->eligible($listing)) {
+                $stats['skipped']++;
+
+                continue;
+            }
+
+            if ($sent >= $max) {
+                $stats['capped'] = true;
+                break;
+            }
+
+            if (Carbon::now()->gte($deadline)) {
+                $stats['timed_out'] = true;
+                break;
+            }
+
+            $outcome = $this->browserEnrichment->enrich($listing);
+            $stats[$outcome] = ($stats[$outcome] ?? 0) + 1;
+
+            if ($outcome !== BrowserEnrichmentService::SKIPPED) {
+                $sent++;
+            }
         }
 
         return $stats;

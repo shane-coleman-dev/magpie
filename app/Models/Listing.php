@@ -31,6 +31,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'first_seen_at',
     'filter_reason',
     'filter_flags',
+    'browser_attempts',
+    'browser_attempted_at',
 ])]
 class Listing extends Model
 {
@@ -93,6 +95,8 @@ class Listing extends Model
     protected function casts(): array
     {
         return [
+            'browser_attempts' => 'integer',
+            'browser_attempted_at' => 'datetime',
             'first_seen_at' => 'datetime',
             'applied_at' => 'datetime',
             'filter_flags' => 'array',
