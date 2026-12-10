@@ -28,6 +28,8 @@ final class PreferenceResource extends JsonResource
             'exclude_titles' => $this->exclude_titles ?? [],
             'include_stack' => $this->include_stack ?? [],
             'exclude_stack' => $this->exclude_stack ?? [],
+            'min_match_percent' => (int) $this->min_match_percent,
+            'min_fit_percent' => (int) $this->min_fit_percent,
             // null = using the default, which is sent alongside so the
             // form can show it and offer "reset to default".
             'scoring_criteria' => $this->scoring_criteria,

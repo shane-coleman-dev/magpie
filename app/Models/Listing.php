@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'filter_flags',
     'browser_attempts',
     'browser_attempted_at',
+    'match_percent',
 ])]
 class Listing extends Model
 {
@@ -96,6 +97,7 @@ class Listing extends Model
     {
         return [
             'browser_attempts' => 'integer',
+            'match_percent' => 'integer',
             'browser_attempted_at' => 'datetime',
             'first_seen_at' => 'datetime',
             'applied_at' => 'datetime',

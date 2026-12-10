@@ -35,8 +35,11 @@ final class ListingResource extends JsonResource
             'first_seen_at' => $this->first_seen_at,
             'filter_reason' => $this->filter_reason,
             'filter_flags' => $this->filter_flags,
+            'match_percent' => $this->match_percent,
+            'hidden_reason' => $this->hiddenReason($request),
             'score' => $this->whenLoaded('score', fn () => $this->score ? [
                 'rating' => $this->score->rating,
+                'fit_percent' => $this->score->fit_percent,
                 'reasons' => $this->score->reasons,
                 'commentary' => $this->score->commentary,
             ] : null),
@@ -53,5 +56,27 @@ final class ListingResource extends JsonResource
                 fn () => $this->sources->map(fn (ListingSource $source) => $source->site_id === null ? 'email' : $source->site->name)->unique()->values(),
             ),
         ];
+    }
+
+    /**
+     * Why the dashboard hides this listing by default (null = shown):
+     * a filter rejected it, the posting is gone, or Claude's fit came in
+     * under the owner's minimum. Hidden listings stay in the database so
+     * they're recognised (and skipped) when they turn up again.
+     */
+    private function hiddenReason(Request $request): ?string
+    {
+        if (in_array($this->state, ['filtered_out', 'enrichment_failed'], true)) {
+            return $this->filter_reason ?? ($this->state === 'filtered_out' ? 'Filtered out' : 'Posting could not be fetched');
+        }
+
+        $minFit = $request->attributes->get('min_fit_percent');
+        $fit = $this->relationLoaded('score') ? $this->score?->fit_percent : null;
+
+        if ($fit !== null && $minFit !== null && $fit < $minFit) {
+            return "Claude fit {$fit}% is below your {$minFit}% minimum";
+        }
+
+        return null;
     }
 }

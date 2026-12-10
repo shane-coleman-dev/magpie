@@ -33,6 +33,9 @@ final class UpdatePreferencesRequest extends FormRequest
             'include_stack.*' => ['string', 'max:100'],
             'exclude_stack' => ['sometimes', 'array', 'max:100'],
             'exclude_stack.*' => ['string', 'max:100'],
+            // The two "worth my time" gates, in percent.
+            'min_match_percent' => ['sometimes', 'required', 'integer', 'min:0', 'max:100'],
+            'min_fit_percent' => ['sometimes', 'required', 'integer', 'min:0', 'max:100'],
             // Empty/null resets to the default criteria.
             'scoring_criteria' => ['sometimes', 'nullable', 'string', 'max:10000'],
             // Hand-corrections to the text extracted from the uploaded file.

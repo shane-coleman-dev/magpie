@@ -8,6 +8,10 @@ export interface Preferences {
     exclude_titles: string[]
     include_stack: string[]
     exclude_stack: string[]
+    /** Gate 1: word match (resume + titles + stack) needed before Claude scores. */
+    min_match_percent: number
+    /** Gate 2: Claude's fit needed to show on the dashboard. */
+    min_fit_percent: number
     /** null = using default_scoring_criteria */
     scoring_criteria: string | null
     default_scoring_criteria: string
@@ -30,6 +34,8 @@ export type PreferencesUpdate = Partial<
         | 'exclude_titles'
         | 'include_stack'
         | 'exclude_stack'
+        | 'min_match_percent'
+        | 'min_fit_percent'
         | 'scoring_criteria'
         | 'resume_text'
     >

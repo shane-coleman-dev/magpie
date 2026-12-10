@@ -29,6 +29,8 @@ function draftFrom(p: Preferences) {
         exclude_titles: [...p.exclude_titles],
         include_stack: [...p.include_stack],
         exclude_stack: [...p.exclude_stack],
+        min_match_percent: p.min_match_percent,
+        min_fit_percent: p.min_fit_percent,
     }
 }
 
@@ -54,6 +56,8 @@ function save() {
         exclude_titles: draft.value.exclude_titles,
         include_stack: draft.value.include_stack,
         exclude_stack: draft.value.exclude_stack,
+        min_match_percent: Number(draft.value.min_match_percent),
+        min_fit_percent: Number(draft.value.min_fit_percent),
     })
 }
 </script>
@@ -77,6 +81,16 @@ function save() {
                 <q-input v-model.number="draft.remote_floor" type="number" label="Remote floor" prefix="$" outlined dense :error="!!err('remote_floor')" :error-message="err('remote_floor')" />
                 <q-input v-model.number="draft.onsite_floor" type="number" label="On-site floor" prefix="$" outlined dense :error="!!err('onsite_floor')" :error-message="err('onsite_floor')" />
                 <q-input v-model.number="draft.hard_min" type="number" label="Hard minimum" prefix="$" outlined dense :error="!!err('hard_min')" :error-message="err('hard_min')" />
+            </div>
+        </Card>
+
+        <Card
+            title="Worth my time"
+            subtitle="Before Claude: the share of the posting's key words found in your resume, titles and stack. After Claude: its overall fit. Below either minimum is hidden (one click away on the dashboard)."
+        >
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <q-input v-model.number="draft.min_match_percent" type="number" min="0" max="100" label="Minimum match before scoring" suffix="%" outlined dense :error="!!err('min_match_percent')" :error-message="err('min_match_percent')" />
+                <q-input v-model.number="draft.min_fit_percent" type="number" min="0" max="100" label="Minimum Claude fit" suffix="%" outlined dense :error="!!err('min_fit_percent')" :error-message="err('min_fit_percent')" />
             </div>
         </Card>
 

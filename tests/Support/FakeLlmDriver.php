@@ -21,6 +21,8 @@ class FakeLlmDriver implements LlmDriver
 
     public ?\Throwable $throwOnScore = null;
 
+    public ?int $fit = null;
+
     /** @var array<int, int> */
     public array $scoredListingIds = [];
 
@@ -45,6 +47,7 @@ class FakeLlmDriver implements LlmDriver
             model: 'fake-model',
             durationMs: 1,
             promptChars: 100,
+            fit: $this->fit,
         );
     }
 

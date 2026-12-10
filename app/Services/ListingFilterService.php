@@ -13,6 +13,7 @@ use App\Models\Listing;
 use App\Models\ListingSalary;
 use App\Models\Preference;
 use App\Salary\SalaryParser;
+use App\Support\MatchScorer;
 
 /**
  * Runs the spec section 6 filter pipeline in two stages:
@@ -35,6 +36,7 @@ final class ListingFilterService
         private readonly StackFilter $stackFilter,
         private readonly SalaryFilter $salaryFilter,
         private readonly SalaryParser $salaryParser,
+        private readonly MatchScorer $matchScorer,
     ) {}
 
     public function runStubFilters(Listing $listing, Preference $preferences): FilterResult
@@ -80,10 +82,28 @@ final class ListingFilterService
             }
         }
 
+        // Gate 1 of the "worth my time" rule: a free word match against the
+        // resume + target titles/stack, before any Claude call. Null (no
+        // profile yet) lets the listing through.
+        $match = $this->matchScorer->score($listing->title, $text, $preferences);
+        $minMatch = (int) $preferences->min_match_percent;
+
+        if ($match !== null && $match < $minMatch) {
+            $listing->update([
+                'state' => 'filtered_out',
+                'filter_reason' => "Match {$match}% is below your {$minMatch}% minimum",
+                'filter_flags' => $flags,
+                'match_percent' => $match,
+            ]);
+
+            return FilterResult::fail("Match {$match}% is below your {$minMatch}% minimum");
+        }
+
         $listing->update([
             'state' => 'filtered_in',
             'filter_reason' => null,
             'filter_flags' => $flags,
+            'match_percent' => $match,
         ]);
 
         return FilterResult::pass($flags);

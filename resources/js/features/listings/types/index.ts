@@ -15,6 +15,8 @@ export type Rating = 'Strong' | 'Moderate' | 'Weak'
 
 export interface ListingScoreSummary {
     rating: Rating
+    /** Claude's 0-100 overall fit (null for scores made before it existed). */
+    fit_percent: number | null
     reasons: string[]
     commentary: string | null
 }
@@ -41,6 +43,10 @@ export interface Listing {
     first_seen_at: string
     filter_reason: string | null
     filter_flags: Record<string, boolean> | null
+    /** Gate 1 word match, 0-100 (null until the hard filters ran, or with no profile). */
+    match_percent: number | null
+    /** Why the dashboard hides this listing by default; null = shown. */
+    hidden_reason: string | null
     score: ListingScoreSummary | null
     salary: ListingSalarySummary | null
     sources: string[]

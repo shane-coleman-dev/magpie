@@ -55,6 +55,7 @@ final class ListingScoringService
             ['listing_id' => $listing->id],
             [
                 'rating' => $result->rating,
+                'fit_percent' => $result->fit,
                 'reasons' => $result->reasons,
                 'flags' => $result->flags,
                 'commentary' => $result->commentary,

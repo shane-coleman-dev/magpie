@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['listing_id', 'rating', 'reasons', 'flags', 'commentary', 'prefs_hash', 'resume_hash', 'model', 'scored_at'])]
+#[Fillable(['listing_id', 'rating', 'fit_percent', 'reasons', 'flags', 'commentary', 'prefs_hash', 'resume_hash', 'model', 'scored_at'])]
 class ListingScore extends Model
 {
     /** @use HasFactory<ListingScoreFactory> */
@@ -30,6 +30,7 @@ class ListingScore extends Model
     protected function casts(): array
     {
         return [
+            'fit_percent' => 'integer',
             'reasons' => 'array',
             'flags' => 'array',
             'scored_at' => 'datetime',

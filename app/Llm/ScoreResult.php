@@ -20,5 +20,7 @@ final readonly class ScoreResult
         public string $model,
         public int $durationMs,
         public int $promptChars,
+        /** Claude's 0-100 overall fit; null if the model left it out. */
+        public ?int $fit = null,
     ) {}
 }

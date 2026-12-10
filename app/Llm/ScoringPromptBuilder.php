@@ -29,7 +29,10 @@ final class ScoringPromptBuilder
             no markdown code fence (no ```), nothing before or after it —
             matching exactly this shape:
 
-            {"rating": "Strong"|"Moderate"|"Weak", "reasons": ["short reason", ...], "flags": ["short flag", ...], "commentary": "1-2 sentences, or null"}
+            {"rating": "Strong"|"Moderate"|"Weak", "fit": 0-100, "reasons": ["short reason", ...], "flags": ["short flag", ...], "commentary": "1-2 sentences, or null"}
+            "fit" is an integer percentage: how well this role fits the
+            candidate overall (resume, criteria and preferences together),
+            where 0 is no overlap at all and 100 is an ideal match.
 
             "commentary" is required for a "Strong" rating and must be null
             for "Moderate" or "Weak".

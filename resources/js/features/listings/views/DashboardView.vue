@@ -18,6 +18,23 @@ const loading = ref(false)
 
 const statusTab = ref('new')
 const scoringFilter = ref<string[]>([])
+const showHidden = ref(false)
+
+/** What an unscored listing is waiting on, in plain words. */
+function waitingLabel(listing: Listing): string {
+    switch (listing.state) {
+        case 'needs_browser':
+            return 'Waiting for Chrome'
+        case 'filtered_out':
+            return 'Filtered out'
+        case 'enrichment_failed':
+            return 'Posting gone'
+        default:
+            return 'Waiting to be scored'
+    }
+}
+
+const hiddenCount = computed(() => listings.value.filter((l) => l.status === statusTab.value && l.hidden_reason).length)
 
 function matchesScoring(listing: Listing, value: string): boolean {
     return value === 'unscored' ? !listing.score : listing.score?.rating === value
@@ -26,6 +43,7 @@ function matchesScoring(listing: Listing, value: string): boolean {
 const filteredListings = computed(() =>
     listings.value.filter((listing) => {
         if (listing.status !== statusTab.value) return false
+        if (listing.hidden_reason && !showHidden.value) return false
         if (scoringFilter.value.length > 0 && !scoringFilter.value.some((value) => matchesScoring(listing, value))) return false
 
         return true
@@ -196,6 +214,7 @@ onMounted(() => {
                         style="min-width: 240px"
                         label="Scoring"
                     />
+                    <q-toggle v-model="showHidden" dense class="q-ml-md text-zinc-400" :label="`Show filtered out (${hiddenCount})`" />
                 </div>
 
                 <q-table :rows="filteredListings" :columns="listingColumns" row-key="id" :loading="loading" flat>
@@ -210,8 +229,10 @@ onMounted(() => {
                                     :style="{ backgroundColor: ratingByKey[props.row.score.rating as RatingKey]?.color }"
                                 />
                                 {{ ratingByKey[props.row.score.rating as RatingKey]?.label ?? props.row.score.rating }}
+                                <span v-if="props.row.score.fit_percent !== null" class="tabular-nums text-zinc-400">{{ props.row.score.fit_percent }}%</span>
                             </span>
-                            <span v-else class="text-zinc-400">—</span>
+                            <span v-else class="text-xs text-zinc-400">{{ waitingLabel(props.row) }}</span>
+                            <div v-if="props.row.match_percent !== null" class="mt-0.5 text-xs tabular-nums text-zinc-500">match {{ props.row.match_percent }}%</div>
                         </q-td>
                     </template>
 
@@ -243,6 +264,7 @@ onMounted(() => {
                             <q-tooltip v-if="props.row.score?.commentary" max-width="400px">
                                 {{ props.row.score.commentary }}
                             </q-tooltip>
+                            <div v-if="props.row.hidden_reason" class="mt-0.5 text-xs text-amber-400/80">{{ props.row.hidden_reason }}</div>
                         </q-td>
                     </template>
 

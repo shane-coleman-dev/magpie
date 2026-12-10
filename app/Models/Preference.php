@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property array<int, string>|null $exclude_stack
  * @property string|null $scoring_criteria
  * @property Carbon|null $resume_uploaded_at
+ * @property int $min_match_percent
+ * @property int $min_fit_percent
  */
 #[Fillable([
     'user_id',
@@ -36,6 +38,8 @@ use Illuminate\Support\Carbon;
     'resume_path',
     'resume_filename',
     'resume_uploaded_at',
+    'min_match_percent',
+    'min_fit_percent',
 ])]
 class Preference extends Model
 {
@@ -63,6 +67,8 @@ class Preference extends Model
         'onsite_floor' => 180000,
         'hard_min' => 140000,
         'onsite_states' => '["IL"]',
+        'min_match_percent' => 20,
+        'min_fit_percent' => 20,
     ];
 
     protected static function booted(): void
