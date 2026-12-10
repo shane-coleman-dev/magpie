@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import api from '@/shared/lib/api'
-import type { RatingStats, Ranged, SourceBucket, SourceStats, StatsMeta, StatsRange, UsageStats } from '../types'
+import type { BrowserStats, RatingStats, Ranged, SourceBucket, SourceStats, StatsMeta, StatsRange, UsageStats } from '../types'
 
 type ByRange<T> = Partial<Record<StatsRange, Ranged<T>>>
 
@@ -9,12 +9,13 @@ const RANGES: StatsRange[] = ['last_run', '7d']
 /**
  * Loads every dashboard tile's stats for both ranges up front, so
  * swiping a tile between "Last run" and "7 days" is instant rather than
- * a fetch per swipe. Six small requests, run in parallel.
+ * a fetch per swipe. Eight small requests, run in parallel.
  */
 export function useDashboardStats() {
     const ratings = ref<ByRange<RatingStats>>({})
     const sources = ref<ByRange<SourceStats>>({})
     const usage = ref<ByRange<UsageStats>>({})
+    const browser = ref<ByRange<BrowserStats>>({})
     const loading = ref(false)
 
     async function load() {
@@ -34,6 +35,9 @@ export function useDashboardStats() {
                     api
                         .get<Ranged<UsageStats>>('/api/stats/usage', { params: { range } })
                         .then(({ data }) => (usage.value[range] = data)),
+                    api
+                        .get<Ranged<BrowserStats>>('/api/stats/browser', { params: { range } })
+                        .then(({ data }) => (browser.value[range] = data)),
                 ]),
             )
         } finally {
@@ -41,5 +45,5 @@ export function useDashboardStats() {
         }
     }
 
-    return { ratings, sources, usage, loading, load }
+    return { ratings, sources, usage, browser, loading, load }
 }

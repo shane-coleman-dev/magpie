@@ -14,7 +14,7 @@ import StatTile from './StatTile.vue'
  */
 const props = defineProps<{ refreshKey?: string }>()
 
-const { ratings, sources, usage, load } = useDashboardStats()
+const { ratings, sources, usage, browser, load } = useDashboardStats()
 
 const totalTokens = (u?: UsageStats) =>
     u ? u.input_tokens + u.output_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens : 0
@@ -73,9 +73,24 @@ watch(() => props.refreshKey, load)
             </template>
         </StatTile>
 
-        <StatTile v-model:range="range.browser" title="Claude in Chrome" icon="language" disabled>
-            <div class="text-3xl font-semibold text-zinc-600">—</div>
-            <div class="mt-1 text-xs text-zinc-500">Not yet available</div>
+        <StatTile v-model:range="range.browser" title="Claude in Chrome" icon="language" :disabled="browser.last_run?.data.enabled === false">
+            <template #default="{ range: r }">
+                <template v-if="browser[r]?.data.enabled === false">
+                    <div class="text-3xl font-semibold text-zinc-600">Off</div>
+                    <div class="mt-1 text-xs text-zinc-500">Browser tier switched off</div>
+                </template>
+                <template v-else>
+                    <div class="text-3xl font-semibold text-zinc-100">
+                        {{ formatCount(browser[r]?.data.opened ?? 0) }}
+                    </div>
+                    <div class="mt-1 text-xs text-zinc-400">
+                        {{ formatCount(browser[r]?.data.got_through ?? 0) }} got through ·
+                        {{ formatCount(browser[r]?.data.still_blocked ?? 0) }} still blocked
+                    </div>
+                    <div class="text-xs text-zinc-500">{{ formatCount(browser[r]?.data.waiting ?? 0) }} waiting</div>
+                    <div class="text-xs text-zinc-500">{{ describeRange(browser[r]?.meta) }}</div>
+                </template>
+            </template>
         </StatTile>
 
         <StatTile v-model:range="range.cost" title="Estimated cost" icon="payments" :to="insights('cost', range.cost)">

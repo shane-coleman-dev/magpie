@@ -22,6 +22,7 @@ use App\Http\Controllers\Actions\Sites\ProbeSiteAction;
 use App\Http\Controllers\Actions\Sites\RunSiteAction;
 use App\Http\Controllers\Actions\Sites\StoreSiteAction;
 use App\Http\Controllers\Actions\Sites\UpdateSiteAction;
+use App\Http\Controllers\Actions\Stats\BrowserStatsAction;
 use App\Http\Controllers\Actions\Stats\RatingStatsAction;
 use App\Http\Controllers\Actions\Stats\SourceStatsAction;
 use App\Http\Controllers\Actions\Stats\UsageStatsAction;
@@ -48,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/sources', SourceStatsAction::class);
         Route::get('/ratings', RatingStatsAction::class);
         Route::get('/usage', UsageStatsAction::class);
+        Route::get('/browser', BrowserStatsAction::class);
     });
 
     Route::prefix('insights')->group(function () {

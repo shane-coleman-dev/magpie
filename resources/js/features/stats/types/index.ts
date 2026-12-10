@@ -22,6 +22,14 @@ export interface SourceStats {
     buckets: Record<SourceBucket, number>
 }
 
+export interface BrowserStats {
+    enabled: boolean
+    opened: number
+    got_through: number
+    still_blocked: number
+    waiting: number
+}
+
 export interface UsageStats {
     calls: number
     cost_usd: number
