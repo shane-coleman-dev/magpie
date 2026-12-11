@@ -36,13 +36,8 @@ use RuntimeException;
  *     }
  *   }
  */
-final class HtmlIntakeDriver implements IntakeDriver
+final class HtmlIntakeDriver extends AbstractIntakeDriver
 {
-    public function headers(): array
-    {
-        return [];
-    }
-
     public function parse(Site $site, Response $response): array
     {
         $selectors = $this->validateSelectors($site);

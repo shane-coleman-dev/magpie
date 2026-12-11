@@ -14,14 +14,9 @@ use Illuminate\Http\Client\Response;
  * source needs the generic enrichment stage (ListingEnrichmentService)
  * to get the full body before hard filters or scoring can run on it.
  */
-final class LaraJobsDriver implements IntakeDriver
+final class LaraJobsDriver extends AbstractIntakeDriver
 {
     private const JOB_NS = 'https://larajobs.com';
-
-    public function headers(): array
-    {
-        return [];
-    }
 
     public function parse(Site $site, Response $response): array
     {
@@ -35,16 +30,20 @@ final class LaraJobsDriver implements IntakeDriver
 
         foreach ($xml->channel->item as $item) {
             $job = $item->children(self::JOB_NS);
-            $location = (string) $job->location;
+            $location = StubText::clean((string) $job->location);
 
-            $stubs[] = [
-                'url' => (string) $item->link,
-                'company' => (string) $job->company ?: null,
-                'title' => (string) $item->title,
-                'location_text' => $location !== '' ? $location : null,
-                'remote_type' => RemoteTypeGuesser::guess($location),
-                'raw_text' => trim(strip_tags(html_entity_decode((string) $item->description))) ?: null,
-            ];
+            $stub = self::stub(
+                url: (string) $item->link,
+                title: (string) $item->title,
+                company: (string) $job->company,
+                location: $location,
+                remoteType: RemoteTypeGuesser::guess($location),
+                rawText: StubText::fromHtml((string) $item->description),
+            );
+
+            if ($stub !== null) {
+                $stubs[] = $stub;
+            }
         }
 
         return $stubs;

@@ -11,6 +11,20 @@ namespace App\Intake;
  */
 final class StubText
 {
+    /**
+     * A trimmed string, or null when the value isn't one or is blank.
+     */
+    public static function clean(mixed $value): ?string
+    {
+        if (! is_scalar($value)) {
+            return null;
+        }
+
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
     public static function fromHtml(mixed $html): ?string
     {
         if (! is_string($html) || trim($html) === '') {

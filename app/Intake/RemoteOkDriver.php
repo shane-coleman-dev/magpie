@@ -12,7 +12,7 @@ use Illuminate\Http\Client\Response;
  * Remote OK JSON API. The first array element is a metadata/legal
  * banner, not a job — skip it.
  */
-final class RemoteOkDriver implements IntakeDriver
+final class RemoteOkDriver extends AbstractIntakeDriver
 {
     public function headers(): array
     {
@@ -21,25 +21,27 @@ final class RemoteOkDriver implements IntakeDriver
 
     public function parse(Site $site, Response $response): array
     {
-        $jobs = $response->json() ?? [];
-
         $stubs = [];
 
-        foreach ($jobs as $job) {
+        foreach ($response->json() ?? [] as $job) {
             if (! isset($job['position'])) {
                 continue; // the legal/metadata banner entry
             }
 
-            $location = (string) ($job['location'] ?? '');
+            $location = StubText::clean($job['location'] ?? null);
 
-            $stubs[] = [
-                'url' => $job['url'] ?? $job['apply_url'],
-                'company' => trim($job['company'] ?? '') ?: null,
-                'title' => $job['position'],
-                'location_text' => $location !== '' ? $location : null,
-                'remote_type' => RemoteTypeGuesser::guess($location) ?? 'remote',
-                'raw_text' => trim(strip_tags(html_entity_decode((string) ($job['description'] ?? '')))) ?: null,
-            ];
+            $stub = self::stub(
+                url: $job['url'] ?? $job['apply_url'] ?? null,
+                title: $job['position'],
+                company: $job['company'] ?? null,
+                location: $location,
+                remoteType: RemoteTypeGuesser::guess($location) ?? 'remote',
+                rawText: StubText::fromHtml($job['description'] ?? null),
+            );
+
+            if ($stub !== null) {
+                $stubs[] = $stub;
+            }
         }
 
         return $stubs;

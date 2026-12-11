@@ -18,7 +18,7 @@ use RuntimeException;
  * "Company | Role | Location | Remote | ...", and posts that don't are
  * skipped, since there is no reliable title to give them.
  */
-final class HackerNewsHiringDriver implements IntakeDriver, ResolvesRequestUrl
+final class HackerNewsHiringDriver extends AbstractIntakeDriver implements ResolvesRequestUrl
 {
     private const ROLE = '/engineer|developer|programmer|architect|full.?stack|back.?end|front.?end|devops|\bsre\b|\bcto\b|\blead\b|manager|designer|scientist|analyst|consultant|specialist|administrator/i';
 
@@ -48,11 +48,6 @@ final class HackerNewsHiringDriver implements IntakeDriver, ResolvesRequestUrl
         }
 
         return null;
-    }
-
-    public function headers(): array
-    {
-        return [];
     }
 
     public function requestUrl(Site $site): string
