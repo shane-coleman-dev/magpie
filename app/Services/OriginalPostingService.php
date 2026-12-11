@@ -8,6 +8,7 @@ use App\Contracts\OriginalPostingSearcher;
 use App\Llm\LlmRateLimitedException;
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\HostList;
 use App\Support\PageAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\ConnectionException;
@@ -50,15 +51,7 @@ final class OriginalPostingService
      */
     public static function paidHost(?string $url): ?string
     {
-        $host = strtolower((string) parse_url((string) $url, PHP_URL_HOST));
-
-        foreach (self::paidHosts() as $paid) {
-            if ($host === $paid || str_ends_with($host, '.'.$paid)) {
-                return $paid;
-            }
-        }
-
-        return null;
+        return HostList::match($url, self::paidHosts());
     }
 
     /**
@@ -66,10 +59,7 @@ final class OriginalPostingService
      */
     public static function paidHosts(): array
     {
-        $hosts = config('magpie.original_lookup.paid_hosts');
-        $hosts = is_array($hosts) ? $hosts : explode(',', (string) $hosts);
-
-        return array_values(array_filter(array_map(fn ($host) => strtolower(trim((string) $host)), $hosts)));
+        return HostList::fromConfig('magpie.original_lookup.paid_hosts');
     }
 
     /**

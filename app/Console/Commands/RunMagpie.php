@@ -6,10 +6,10 @@ namespace App\Console\Commands;
 
 use App\Models\Run;
 use App\Services\RunOrchestratorService;
+use App\Support\PipelineLock;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 #[Signature('magpie:run {--trigger=schedule : schedule|catchup|manual}')]
 #[Description('Run one full pipeline sweep: intake, filters, enrichment, scoring (spec section 8 "Run behavior")')]
@@ -25,9 +25,9 @@ class RunMagpie extends Command
             return self::FAILURE;
         }
 
-        $lock = Cache::lock('magpie:run-lock', (int) config('magpie.run.lock_seconds'));
+        $lock = PipelineLock::acquire((int) config('magpie.run.lock_seconds'));
 
-        if (! $lock->get()) {
+        if ($lock === null) {
             $this->warn('Another run is already in progress — skipping.');
 
             return self::SUCCESS;

@@ -422,12 +422,7 @@ final class RunOrchestratorService
             ->orderBy('listings.first_seen_at')
             ->select('listings.id');
 
-        foreach ($this->listingsOf($query) as $listing) {
-            if (Carbon::now()->gte($deadline)) {
-                $stats['timed_out'] = true;
-                break;
-            }
-
+        $this->drain($this->listingsOf($query), $deadline, $stats, function (Listing $listing) use (&$stats, $preferences) {
             try {
                 $score = $this->scoringService->score($listing, $preferences);
                 $stats[$score ? 'scored' : 'skipped']++;
@@ -436,13 +431,12 @@ final class RunOrchestratorService
                     $stats['strong']++;
                 }
             } catch (LlmRateLimitedException $e) {
-                $stats['rate_limited'] = true;
-                break;
+                throw $e;
             } catch (Throwable $e) {
                 Log::error('Scoring failed for a listing', ['listing_id' => $listing->id, 'error' => $e->getMessage()]);
                 $stats['failed']++;
             }
-        }
+        });
 
         return $stats;
     }
@@ -459,24 +453,17 @@ final class RunOrchestratorService
         $stats = ['found' => 0, 'not_found' => 0, 'failed' => 0, 'timed_out' => false, 'rate_limited' => false, 'capped' => false];
         $max = (int) config('magpie.original_lookup.max_per_run');
 
-        foreach ($this->originalPostings->eligible($user) as $listing) {
-            if ($max <= $stats['found'] + $stats['not_found'] + $stats['failed']) {
-                $stats['capped'] = true;
-                break;
-            }
-
-            if (Carbon::now()->gte($deadline)) {
-                $stats['timed_out'] = true;
-                break;
-            }
-
-            try {
+        $this->drain(
+            $this->originalPostings->eligible($user),
+            $deadline,
+            $stats,
+            function (Listing $listing) use (&$stats) {
                 $stats[$this->originalPostings->lookUp($listing)]++;
-            } catch (LlmRateLimitedException $e) {
-                $stats['rate_limited'] = true;
-                break;
-            }
-        }
+            },
+            function () use (&$stats, $max) {
+                return $max <= $stats['found'] + $stats['not_found'] + $stats['failed'];
+            },
+        );
 
         return $stats;
     }
@@ -504,8 +491,39 @@ final class RunOrchestratorService
         $max = (int) config('magpie.application_prep.max_per_run');
         $done = 0;
 
-        foreach ($this->applicationPrep->eligible($user) as $listing) {
-            if ($done >= $max) {
+        $this->drain(
+            $this->applicationPrep->eligible($user),
+            $deadline,
+            $stats,
+            function (Listing $listing) use (&$stats, &$done, $preferences) {
+                $stats[$this->applicationPrep->prepare($listing, $preferences)]++;
+                $done++;
+            },
+            function () use (&$done, $max) {
+                return $done >= $max;
+            },
+        );
+
+        return $stats;
+    }
+
+    /**
+     * Walks a stage's listings until they run out, the deadline passes,
+     * the stage's cap is reached ($capReached returns true) or a Claude
+     * usage limit is hit, recording which in $stats ('timed_out',
+     * 'capped', 'rate_limited'). $handle does one listing's work and
+     * lets LlmRateLimitedException out; the rest of the queue then waits
+     * for the next run.
+     *
+     * @param  iterable<Listing>  $listings
+     * @param  array<string, mixed>  $stats
+     * @param  callable(Listing): void  $handle
+     * @param  (callable(): bool)|null  $capReached
+     */
+    private function drain(iterable $listings, Carbon $deadline, array &$stats, callable $handle, ?callable $capReached = null): void
+    {
+        foreach ($listings as $listing) {
+            if ($capReached !== null && $capReached()) {
                 $stats['capped'] = true;
                 break;
             }
@@ -516,14 +534,11 @@ final class RunOrchestratorService
             }
 
             try {
-                $stats[$this->applicationPrep->prepare($listing, $preferences)]++;
-                $done++;
-            } catch (LlmRateLimitedException $e) {
+                $handle($listing);
+            } catch (LlmRateLimitedException) {
                 $stats['rate_limited'] = true;
                 break;
             }
         }
-
-        return $stats;
     }
 }
