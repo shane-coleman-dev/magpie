@@ -8,11 +8,13 @@ use App\Browser\SshBrowserFetcher;
 use App\Contracts\BrowserFetcher;
 use App\Contracts\LlmDriver;
 use App\Contracts\Notifier;
+use App\Contracts\OriginalPostingSearcher;
 use App\Inbox\EmailParserRegistry;
 use App\Inbox\HaikuFallbackParser;
 use App\Inbox\ImapMailSource;
 use App\Inbox\MailSource;
 use App\Llm\CliLlmDriver;
+use App\Llm\CliOriginalPostingSearcher;
 use App\Models\Listing;
 use App\Models\Site;
 use App\Notifiers\PushoverNotifier;
@@ -36,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MailSource::class, ImapMailSource::class);
 
         $this->app->bind(BrowserFetcher::class, SshBrowserFetcher::class);
+
+        $this->app->bind(OriginalPostingSearcher::class, CliOriginalPostingSearcher::class);
 
         $this->app->bind(Notifier::class, PushoverNotifier::class);
 

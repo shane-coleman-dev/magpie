@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Models\Listing;
 use App\Models\ListingSource;
+use App\Services\OriginalPostingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,6 +25,13 @@ final class ListingResource extends JsonResource
         return [
             'id' => $this->id,
             'canonical_url' => $this->canonical_url,
+            // Where the title links: the free original when one was found
+            // for a listing seen on a paid board, else the listing itself.
+            'apply_url' => $this->original_url ?? $this->canonical_url,
+            'paid_source' => OriginalPostingService::paidHost($this->canonical_url),
+            'original_url' => $this->original_url,
+            'original_status' => $this->original_status,
+            'original_note' => $this->original_note,
             'company' => $this->company,
             'title' => $this->title,
             'location_text' => $this->location_text,

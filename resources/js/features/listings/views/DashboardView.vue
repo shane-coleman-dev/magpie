@@ -34,6 +34,21 @@ function waitingLabel(listing: Listing): string {
     }
 }
 
+/** For a listing seen on a paid board: where its link goes instead. */
+function paidSourceLabel(listing: Listing): string {
+    const source = listing.paid_source ?? 'a paid board'
+    switch (listing.original_status) {
+        case 'found':
+            return `Links to the free original (seen on ${source})`
+        case 'not_found':
+            return `Only found on ${source}, which charges`
+        case 'failed':
+            return `Seen on ${source}; the search for a free posting failed`
+        default:
+            return `Seen on ${source}, which charges`
+    }
+}
+
 const hiddenCount = computed(() => listings.value.filter((l) => l.status === statusTab.value && l.hidden_reason).length)
 
 function matchesScoring(listing: Listing, value: string): boolean {
@@ -258,9 +273,13 @@ onMounted(() => {
 
                     <template #body-cell-title="props">
                         <q-td :props="props">
-                            <a :href="props.row.canonical_url" target="_blank" rel="noopener" class="text-teal-400 hover:underline">{{
+                            <a :href="props.row.apply_url" target="_blank" rel="noopener" class="text-teal-400 hover:underline">{{
                                 props.row.title
                             }}</a>
+                            <div v-if="props.row.paid_source" class="mt-0.5 text-xs" :class="props.row.original_url ? 'text-teal-300/80' : 'text-amber-400/80'">
+                                {{ paidSourceLabel(props.row) }}
+                                <q-tooltip v-if="props.row.original_note" max-width="360px">{{ props.row.original_note }}</q-tooltip>
+                            </div>
                             <q-tooltip v-if="props.row.score?.commentary" max-width="400px">
                                 {{ props.row.score.commentary }}
                             </q-tooltip>

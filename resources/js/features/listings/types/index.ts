@@ -32,6 +32,11 @@ export interface ListingSalarySummary {
 export interface Listing {
     id: number
     canonical_url: string
+    apply_url: string
+    paid_source: string | null
+    original_url: string | null
+    original_status: 'found' | 'not_found' | 'failed' | null
+    original_note: string | null
     company: string | null
     title: string
     location_text: string | null

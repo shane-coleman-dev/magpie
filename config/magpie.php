@@ -55,6 +55,20 @@ return [
         'probe_timeout' => env('MAGPIE_SITE_PROBE_TIMEOUT', 15),
     ],
 
+    'original_lookup' => [
+        // The owner's rule (2026-12-11): a listing from a source that
+        // charges job seekers, scored Strong or Moderate, gets a web search
+        // (claude CLI, WebSearch only) for the same job posted for free.
+        'enabled' => env('MAGPIE_ORIGINAL_LOOKUP_ENABLED', true),
+        'paid_hosts' => env('MAGPIE_PAID_HOSTS', 'jobleads.com,flexjobs.com'),
+        'ratings' => ['Strong', 'Moderate'],
+        // Lookups per run (each is one Claude call with web search).
+        'max_per_run' => env('MAGPIE_ORIGINAL_LOOKUP_MAX_PER_RUN', 15),
+        // Tries for a lookup that errored (not for "not found").
+        'max_attempts' => env('MAGPIE_ORIGINAL_LOOKUP_MAX_ATTEMPTS', 2),
+        'timeout' => env('MAGPIE_ORIGINAL_LOOKUP_TIMEOUT', 240),
+    ],
+
     'enrichment' => [
         // Spec section 5 "enrichment escalation": plain HTTP fetch of the
         // posting, falling back to needs_browser on a login wall or an

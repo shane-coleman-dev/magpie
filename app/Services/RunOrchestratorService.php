@@ -45,6 +45,7 @@ final class RunOrchestratorService
         private readonly BrowserEnrichmentService $browserEnrichment,
         private readonly ListingScoringService $scoringService,
         private readonly ApplicationConfirmationService $confirmationService,
+        private readonly OriginalPostingService $originalPostings,
         private readonly Notifier $notifier,
     ) {}
 
@@ -118,6 +119,11 @@ final class RunOrchestratorService
 
                     return $run;
                 }
+            }
+
+            if ($this->withinBudget($globalDeadline) && OriginalPostingService::enabled()) {
+                $stats['original_lookup'] = $this->timed(fn () => $this->runOriginalLookupStage($user, $this->stageDeadline($globalDeadline)));
+                $this->broadcastProgress($run, $user, 'running', $stats);
             }
 
             if ($this->withinBudget($globalDeadline)) {
@@ -429,6 +435,40 @@ final class RunOrchestratorService
             } catch (Throwable $e) {
                 Log::error('Scoring failed for a listing', ['listing_id' => $listing->id, 'error' => $e->getMessage()]);
                 $stats['failed']++;
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Paid-source listings that scored Strong/Moderate: find the same job
+     * posted for free (OriginalPostingService). Capped per run; a Claude
+     * usage limit just ends this stage, and the rest wait for the next run.
+     *
+     * @return array{found: int, not_found: int, failed: int, timed_out: bool, rate_limited: bool, capped: bool}
+     */
+    private function runOriginalLookupStage(User $user, Carbon $deadline): array
+    {
+        $stats = ['found' => 0, 'not_found' => 0, 'failed' => 0, 'timed_out' => false, 'rate_limited' => false, 'capped' => false];
+        $max = (int) config('magpie.original_lookup.max_per_run');
+
+        foreach ($this->originalPostings->eligible($user) as $listing) {
+            if ($max <= $stats['found'] + $stats['not_found'] + $stats['failed']) {
+                $stats['capped'] = true;
+                break;
+            }
+
+            if (Carbon::now()->gte($deadline)) {
+                $stats['timed_out'] = true;
+                break;
+            }
+
+            try {
+                $stats[$this->originalPostings->lookUp($listing)]++;
+            } catch (LlmRateLimitedException $e) {
+                $stats['rate_limited'] = true;
+                break;
             }
         }
 

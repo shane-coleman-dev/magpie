@@ -9,6 +9,7 @@ export const pipelineStages = [
     { key: 'browser', label: 'Opening blocked pages in Chrome' },
     { key: 'hard_filter', label: 'Applying hard filters' },
     { key: 'scoring', label: 'Scoring with Claude' },
+    { key: 'original_lookup', label: 'Finding free postings for paid-board jobs' },
     { key: 'confirmation_check', label: 'Checking application confirmations' },
 ] as const
 
@@ -51,6 +52,11 @@ function describeOutcome(run: Run): PipelineOutcome {
         const strong = typeof scoring.strong === 'number' && scoring.strong > 0 ? ` (${scoring.strong} Strong)` : ''
         details.push(`${count(scoring.scored, 'listing')} scored${strong}`)
         if (typeof scoring.failed === 'number' && scoring.failed > 0) details.push(`${scoring.failed} failed to score`)
+    }
+
+    const lookup = stats.original_lookup
+    if (lookup && typeof lookup.found === 'number' && lookup.found + Number(lookup.not_found ?? 0) > 0) {
+        details.push(`${count(lookup.found, 'free posting')} found for paid-board jobs`)
     }
 
     if (run.status === 'done') return { tone: 'positive', headline: 'Run finished.', details }

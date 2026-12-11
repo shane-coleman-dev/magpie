@@ -34,6 +34,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'browser_attempts',
     'browser_attempted_at',
     'match_percent',
+    'original_url',
+    'original_status',
+    'original_note',
+    'original_attempts',
+    'original_checked_at',
 ])]
 class Listing extends Model
 {
@@ -99,6 +104,8 @@ class Listing extends Model
             'browser_attempts' => 'integer',
             'match_percent' => 'integer',
             'browser_attempted_at' => 'datetime',
+            'original_attempts' => 'integer',
+            'original_checked_at' => 'datetime',
             'first_seen_at' => 'datetime',
             'applied_at' => 'datetime',
             'filter_flags' => 'array',
