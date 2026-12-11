@@ -69,6 +69,23 @@ return [
         'timeout' => env('MAGPIE_ORIGINAL_LOOKUP_TIMEOUT', 240),
     ],
 
+    'application_prep' => [
+        // The owner's request (2026-12-11): for Strong/Moderate listings,
+        // walk the application form in Chrome (identity fields + resume and
+        // Next only, never submit) and leave draft answers as a comment.
+        // Needs the browser tier on as well.
+        'enabled' => env('MAGPIE_APPLICATION_PREP_ENABLED', true),
+        'ratings' => ['Strong', 'Moderate'],
+        // Forms per run: each is up to ~4 min in Chrome plus one Claude call.
+        'max_per_run' => env('MAGPIE_APPLICATION_PREP_MAX_PER_RUN', 8),
+        'max_attempts' => env('MAGPIE_APPLICATION_PREP_MAX_ATTEMPTS', 2),
+        // Per form, including waiting for the Chrome VM's lock.
+        'timeout' => env('MAGPIE_APPLICATION_PREP_TIMEOUT', 450),
+        // Applicant-tracking systems: a listing URL here is the form itself,
+        // so no search for the employer's application page is needed.
+        'ats_hosts' => env('MAGPIE_ATS_HOSTS', 'greenhouse.io,lever.co,ashbyhq.com,rippling.com,myworkdayjobs.com,smartrecruiters.com,bamboohr.com,workable.com,jobvite.com,icims.com,breezy.hr,recruitee.com,teamtailor.com,applytojob.com,paylocity.com,dover.com,gem.com,pinpointhq.com,jazzhr.com,personio.com,wellfound.com'),
+    ],
+
     'enrichment' => [
         // Spec section 5 "enrichment escalation": plain HTTP fetch of the
         // posting, falling back to needs_browser on a login wall or an

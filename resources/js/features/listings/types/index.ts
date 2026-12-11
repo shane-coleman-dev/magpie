@@ -29,6 +29,17 @@ export interface ListingSalarySummary {
     parse_confidence: string
 }
 
+export type ApplyPrepStatus = 'drafted' | 'no_questions' | 'stopped' | 'blocked' | 'failed' | 'possibly_submitted'
+
+export interface ListingComment {
+    id: number
+    /** 'application_questions': the form's questions and draft answers. */
+    kind: string
+    author: string
+    body: string
+    updated_at: string
+}
+
 export interface Listing {
     id: number
     canonical_url: string
@@ -37,6 +48,10 @@ export interface Listing {
     original_url: string | null
     original_status: 'found' | 'not_found' | 'failed' | null
     original_note: string | null
+    /** Application prep: whether the form's questions were read and answers drafted. */
+    apply_prep_status: ApplyPrepStatus | null
+    apply_prep_url: string | null
+    comments: ListingComment[]
     company: string | null
     title: string
     location_text: string | null

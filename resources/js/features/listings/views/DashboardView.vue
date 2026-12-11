@@ -9,7 +9,7 @@ import { listingColumns, scoringOptions, statusTabs } from '../constants'
 import { useListingStatusDialog } from '../composables/useListingStatusDialog'
 import { pipelineStages, usePipelineRun } from '../composables/usePipelineRun'
 import { useRunSummary } from '../composables/useRunSummary'
-import type { Listing } from '../types'
+import type { Listing, ListingComment } from '../types'
 
 const auth = useAuthStore()
 
@@ -47,6 +47,41 @@ function paidSourceLabel(listing: Listing): string {
         default:
             return `Seen on ${source}, which charges`
     }
+}
+
+/** The application-questions comment, if application prep left one. */
+function prepComment(listing: Listing): ListingComment | undefined {
+    return listing.comments?.find((c) => c.kind === 'application_questions')
+}
+
+function prepLabel(listing: Listing): string {
+    switch (listing.apply_prep_status) {
+        case 'drafted':
+            return 'Application questions: draft answers ready'
+        case 'possibly_submitted':
+            return '⚠ Check this job: a page said an application was received'
+        case 'no_questions':
+            return 'Application asks only for contact details and resume'
+        default:
+            return 'Application not read: see why'
+    }
+}
+
+const commentDialog = ref(false)
+const commentListing = ref<Listing | null>(null)
+const copied = ref(false)
+
+function openComment(listing: Listing) {
+    commentListing.value = listing
+    copied.value = false
+    commentDialog.value = true
+}
+
+async function copyComment() {
+    const body = commentListing.value ? prepComment(commentListing.value)?.body : undefined
+    if (!body) return
+    await navigator.clipboard.writeText(body)
+    copied.value = true
 }
 
 const hiddenCount = computed(() => listings.value.filter((l) => l.status === statusTab.value && l.hidden_reason).length)
@@ -280,6 +315,15 @@ onMounted(() => {
                                 {{ paidSourceLabel(props.row) }}
                                 <q-tooltip v-if="props.row.original_note" max-width="360px">{{ props.row.original_note }}</q-tooltip>
                             </div>
+                            <div v-if="prepComment(props.row)" class="mt-0.5 text-xs">
+                                <a
+                                    href="#"
+                                    class="hover:underline"
+                                    :class="props.row.apply_prep_status === 'possibly_submitted' ? 'font-medium text-red-400' : props.row.apply_prep_status === 'drafted' ? 'text-teal-300' : 'text-zinc-400'"
+                                    @click.prevent="openComment(props.row)"
+                                    >{{ prepLabel(props.row) }}</a
+                                >
+                            </div>
                             <q-tooltip v-if="props.row.score?.commentary" max-width="400px">
                                 {{ props.row.score.commentary }}
                             </q-tooltip>
@@ -312,6 +356,26 @@ onMounted(() => {
                 </q-table>
             </q-page>
         </q-page-container>
+
+        <q-dialog v-model="commentDialog">
+            <q-card v-if="commentListing" style="width: 760px; max-width: 95vw">
+                <q-card-section>
+                    <div class="text-h6">{{ commentListing.title }}</div>
+                    <div class="text-sm text-zinc-400">
+                        {{ commentListing.company ?? '' }}
+                        <a v-if="commentListing.apply_prep_url" :href="commentListing.apply_prep_url" target="_blank" rel="noopener" class="ml-2 text-teal-400 hover:underline">Open the application</a>
+                    </div>
+                </q-card-section>
+                <q-card-section class="q-pt-none">
+                    <pre class="max-h-[65vh] overflow-auto whitespace-pre-wrap rounded bg-white/5 p-3 text-sm leading-relaxed text-zinc-200" style="font-family: inherit">{{ prepComment(commentListing)?.body }}</pre>
+                    <div class="mt-2 text-xs text-zinc-500">Drafted by Magpie from your resume. Review every answer before using it; nothing was submitted.</div>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn flat no-caps :label="copied ? 'Copied' : 'Copy'" icon="content_copy" @click="copyComment" />
+                    <q-btn flat no-caps label="Close" v-close-popup />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
 
         <q-dialog v-model="reasonDialog">
             <q-card style="width: 360px">

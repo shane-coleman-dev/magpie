@@ -39,6 +39,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'original_note',
     'original_attempts',
     'original_checked_at',
+    'apply_prep_status',
+    'apply_prep_url',
+    'apply_prep_attempts',
+    'apply_prep_at',
 ])]
 class Listing extends Model
 {
@@ -96,6 +100,14 @@ class Listing extends Model
     }
 
     /**
+     * @return HasMany<ListingComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ListingComment::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -106,6 +118,8 @@ class Listing extends Model
             'browser_attempted_at' => 'datetime',
             'original_attempts' => 'integer',
             'original_checked_at' => 'datetime',
+            'apply_prep_attempts' => 'integer',
+            'apply_prep_at' => 'datetime',
             'first_seen_at' => 'datetime',
             'applied_at' => 'datetime',
             'filter_flags' => 'array',

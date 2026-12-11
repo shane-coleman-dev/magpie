@@ -46,6 +46,7 @@ final class RunOrchestratorService
         private readonly ListingScoringService $scoringService,
         private readonly ApplicationConfirmationService $confirmationService,
         private readonly OriginalPostingService $originalPostings,
+        private readonly ApplicationPrepService $applicationPrep,
         private readonly Notifier $notifier,
     ) {}
 
@@ -123,6 +124,11 @@ final class RunOrchestratorService
 
             if ($this->withinBudget($globalDeadline) && OriginalPostingService::enabled()) {
                 $stats['original_lookup'] = $this->timed(fn () => $this->runOriginalLookupStage($user, $this->stageDeadline($globalDeadline)));
+                $this->broadcastProgress($run, $user, 'running', $stats);
+            }
+
+            if ($this->withinBudget($globalDeadline) && ApplicationPrepService::enabled() && config('magpie.browser.enabled')) {
+                $stats['application_prep'] = $this->timed(fn () => $this->runApplicationPrepStage($user, $preferences, $this->stageDeadline($globalDeadline)));
                 $this->broadcastProgress($run, $user, 'running', $stats);
             }
 
@@ -466,6 +472,52 @@ final class RunOrchestratorService
 
             try {
                 $stats[$this->originalPostings->lookUp($listing)]++;
+            } catch (LlmRateLimitedException $e) {
+                $stats['rate_limited'] = true;
+                break;
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Strong/Moderate listings: walk the application form for its
+     * questions and draft answers into a comment (ApplicationPrepService).
+     * Capped per run; a Claude usage limit just ends this stage.
+     *
+     * @return array<string, int|bool>
+     */
+    private function runApplicationPrepStage(User $user, Preference $preferences, Carbon $deadline): array
+    {
+        $stats = [
+            ApplicationPrepService::DRAFTED => 0,
+            ApplicationPrepService::NO_QUESTIONS => 0,
+            ApplicationPrepService::STOPPED => 0,
+            ApplicationPrepService::BLOCKED => 0,
+            ApplicationPrepService::FAILED => 0,
+            ApplicationPrepService::POSSIBLY_SUBMITTED => 0,
+            'timed_out' => false,
+            'rate_limited' => false,
+            'capped' => false,
+        ];
+        $max = (int) config('magpie.application_prep.max_per_run');
+        $done = 0;
+
+        foreach ($this->applicationPrep->eligible($user) as $listing) {
+            if ($done >= $max) {
+                $stats['capped'] = true;
+                break;
+            }
+
+            if (Carbon::now()->gte($deadline)) {
+                $stats['timed_out'] = true;
+                break;
+            }
+
+            try {
+                $stats[$this->applicationPrep->prepare($listing, $preferences)]++;
+                $done++;
             } catch (LlmRateLimitedException $e) {
                 $stats['rate_limited'] = true;
                 break;

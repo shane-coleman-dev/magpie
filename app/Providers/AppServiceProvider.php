@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Browser\SshApplicationScout;
 use App\Browser\SshBrowserFetcher;
+use App\Contracts\ApplicationScout;
 use App\Contracts\BrowserFetcher;
 use App\Contracts\LlmDriver;
 use App\Contracts\Notifier;
@@ -38,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MailSource::class, ImapMailSource::class);
 
         $this->app->bind(BrowserFetcher::class, SshBrowserFetcher::class);
+
+        $this->app->bind(ApplicationScout::class, SshApplicationScout::class);
 
         $this->app->bind(OriginalPostingSearcher::class, CliOriginalPostingSearcher::class);
 

@@ -21,6 +21,19 @@ export interface Preferences {
     has_resume_file: boolean
     /** Pending listings scored against older criteria or an older resume. */
     stale_scored_count: number
+    /** What application prep may type into forms; blank fields use application_profile_from_resume. */
+    application_profile: ApplicationProfile
+    application_profile_from_resume: ApplicationProfile
+}
+
+export interface ApplicationProfile {
+    first_name?: string | null
+    last_name?: string | null
+    email?: string | null
+    phone?: string | null
+    linkedin?: string | null
+    website?: string | null
+    location?: string | null
 }
 
 export type PreferencesUpdate = Partial<
@@ -38,5 +51,6 @@ export type PreferencesUpdate = Partial<
         | 'min_fit_percent'
         | 'scoring_criteria'
         | 'resume_text'
+        | 'application_profile'
     >
 >

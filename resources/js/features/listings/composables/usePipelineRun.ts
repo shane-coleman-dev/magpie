@@ -10,6 +10,7 @@ export const pipelineStages = [
     { key: 'hard_filter', label: 'Applying hard filters' },
     { key: 'scoring', label: 'Scoring with Claude' },
     { key: 'original_lookup', label: 'Finding free postings for paid-board jobs' },
+    { key: 'application_prep', label: 'Reading application questions and drafting answers' },
     { key: 'confirmation_check', label: 'Checking application confirmations' },
 ] as const
 
@@ -57,6 +58,14 @@ function describeOutcome(run: Run): PipelineOutcome {
     const lookup = stats.original_lookup
     if (lookup && typeof lookup.found === 'number' && lookup.found + Number(lookup.not_found ?? 0) > 0) {
         details.push(`${count(lookup.found, 'free posting')} found for paid-board jobs`)
+    }
+
+    const prep = stats.application_prep
+    if (prep && typeof prep.drafted === 'number' && prep.drafted > 0) {
+        details.push(`answers drafted for ${count(prep.drafted, 'application')}`)
+    }
+    if (prep && typeof prep.possibly_submitted === 'number' && prep.possibly_submitted > 0) {
+        details.push(`${count(prep.possibly_submitted, 'job')} to check: a page said an application was received`)
     }
 
     if (run.status === 'done') return { tone: 'positive', headline: 'Run finished.', details }

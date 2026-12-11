@@ -19,7 +19,7 @@ final class IndexListingsAction
         $request->attributes->set('min_fit_percent', (int) Preference::forUser($request->user())->min_fit_percent);
 
         $listings = Listing::where('user_id', $request->user()->id)
-            ->with(['score', 'salary', 'sources.site'])
+            ->with(['score', 'salary', 'sources.site', 'comments'])
             ->leftJoin('listing_scores', 'listing_scores.listing_id', '=', 'listings.id')
             ->select('listings.*')
             ->orderByRaw("CASE listing_scores.rating WHEN 'Strong' THEN 0 WHEN 'Moderate' THEN 1 WHEN 'Weak' THEN 2 ELSE 3 END")

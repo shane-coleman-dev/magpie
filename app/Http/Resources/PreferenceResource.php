@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Preference;
+use App\Support\ApplicationProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -39,6 +40,12 @@ final class PreferenceResource extends JsonResource
             'resume_uploaded_at' => $this->resume_uploaded_at?->toIso8601String(),
             'has_resume_file' => $this->resume_path !== null,
             'stale_scored_count' => $this->staleScoredCount(),
+            // Saved values, and what's read from the resume for blank ones.
+            'application_profile' => (object) array_filter(
+                is_array($this->application_profile) ? $this->application_profile : [],
+                fn ($value) => $value !== null && $value !== '',
+            ),
+            'application_profile_from_resume' => (object) ApplicationProfile::fromResume((string) $this->resume_text),
         ];
     }
 

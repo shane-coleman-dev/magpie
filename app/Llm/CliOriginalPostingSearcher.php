@@ -24,8 +24,20 @@ final class CliOriginalPostingSearcher implements OriginalPostingSearcher
 {
     public function search(Listing $listing): array
     {
+        return $this->ask($listing, $this->prompt($listing), "original:{$listing->id}");
+    }
+
+    public function findApplicationPage(Listing $listing): array
+    {
+        return $this->ask($listing, $this->applicationPrompt($listing), "apply-page:{$listing->id}");
+    }
+
+    /**
+     * @return array{url: ?string, employer: ?string, title_there: ?string, confidence: string, note: ?string}
+     */
+    private function ask(Listing $listing, string $prompt, string $context): array
+    {
         $model = (string) config('magpie.llm.scoring_model');
-        $prompt = $this->prompt($listing);
         $started = microtime(true);
 
         $result = Process::timeout((int) config('magpie.original_lookup.timeout'))->run([
@@ -46,7 +58,7 @@ final class CliOriginalPostingSearcher implements OriginalPostingSearcher
         $text = is_array($envelope) ? (string) ($envelope['result'] ?? '') : '';
         $failed = ! $result->successful() || ! is_array($envelope) || ($envelope['is_error'] ?? false);
 
-        $this->record($listing, $model, $durationMs, is_array($envelope) ? $envelope : [], $failed ? 'cli_error' : 'ok');
+        $this->record($context, $model, $durationMs, is_array($envelope) ? $envelope : [], $failed ? 'cli_error' : 'ok');
 
         if ($failed) {
             $message = $text !== '' ? $text : $result->errorOutput();
@@ -107,6 +119,26 @@ final class CliOriginalPostingSearcher implements OriginalPostingSearcher
         PROMPT;
     }
 
+    private function applicationPrompt(Listing $listing): string
+    {
+        $summary = mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) $listing->raw_text)), 0, 1500);
+        $seen = (string) ($listing->original_url ?? $listing->canonical_url);
+
+        return <<<PROMPT
+        Find the page where a candidate applies for this job directly with the employer. Use web search.
+        Prefer the employer's applicant-tracking system posting (Greenhouse, Lever, Ashby, Workday, Rippling, SmartRecruiters, BambooHR, Workable, etc.) or their own careers page for this exact role. Not a job board (We Work Remotely, Built In, Himalayas, Indeed, LinkedIn and the like).
+        Return null rather than a different job: same employer and same role, even if the title is worded differently.
+
+        Title: {$listing->title}
+        Employer: {$this->orUnknown($listing->company)}
+        Location: {$this->orUnknown($listing->location_text)}
+        Seen at: {$seen}
+        Text from the listing: {$summary}
+
+        Respond with ONLY JSON, no prose: {"url": "https://..." or null, "employer": "...", "title_there": "the title as the employer's posting words it", "confidence": "high"|"medium"|"low", "note": "one short sentence"}
+        PROMPT;
+    }
+
     private function orUnknown(?string $value): string
     {
         return $value !== null && trim($value) !== '' ? $value : 'unknown';
@@ -115,13 +147,13 @@ final class CliOriginalPostingSearcher implements OriginalPostingSearcher
     /**
      * @param  array<string, mixed>  $envelope
      */
-    private function record(Listing $listing, string $model, int $durationMs, array $envelope, string $outcome): void
+    private function record(string $context, string $model, int $durationMs, array $envelope, string $outcome): void
     {
         $usage = is_array($envelope['usage'] ?? null) ? $envelope['usage'] : [];
 
         LlmCall::create([
             'run_id' => Context::get('run_id'),
-            'context' => "original:{$listing->id}",
+            'context' => $context,
             'model' => $model,
             'input_tokens' => $usage['input_tokens'] ?? null,
             'output_tokens' => $usage['output_tokens'] ?? null,

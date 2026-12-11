@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Listing;
+use App\Models\ListingComment;
 use App\Models\ListingSource;
 use App\Services\OriginalPostingService;
 use Illuminate\Http\Request;
@@ -32,6 +33,15 @@ final class ListingResource extends JsonResource
             'original_url' => $this->original_url,
             'original_status' => $this->original_status,
             'original_note' => $this->original_note,
+            'apply_prep_status' => $this->apply_prep_status,
+            'apply_prep_url' => $this->apply_prep_url,
+            'comments' => $this->whenLoaded('comments', fn () => $this->comments->map(fn (ListingComment $comment) => [
+                'id' => $comment->id,
+                'kind' => $comment->kind,
+                'author' => $comment->author,
+                'body' => $comment->body,
+                'updated_at' => $comment->updated_at,
+            ])->values()),
             'company' => $this->company,
             'title' => $this->title,
             'location_text' => $this->location_text,

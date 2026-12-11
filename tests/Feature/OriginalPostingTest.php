@@ -133,6 +133,11 @@ test('a search error is recorded as failed and retried; a usage limit records no
         {
             throw new LlmDriverException('CLI broke');
         }
+
+        public function findApplicationPage(Listing $listing): array
+        {
+            throw new LlmDriverException('CLI broke');
+        }
     });
     expect(app(OriginalPostingService::class)->lookUp($listing))->toBe('failed')
         ->and($listing->refresh()->original_status)->toBe('failed');

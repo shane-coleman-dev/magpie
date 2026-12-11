@@ -20,4 +20,14 @@ interface OriginalPostingSearcher
      * @throws LlmRateLimitedException
      */
     public function search(Listing $listing): array;
+
+    /**
+     * The employer's own application page for this job (careers site or
+     * applicant-tracking system), for application prep. Same shape.
+     *
+     * @return array{url: ?string, employer: ?string, title_there: ?string, confidence: string, note: ?string}
+     *
+     * @throws LlmRateLimitedException
+     */
+    public function findApplicationPage(Listing $listing): array;
 }

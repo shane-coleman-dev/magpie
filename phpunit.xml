@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Application prep would ssh to the Chrome VM; its own tests switch it on with a fake. -->
+        <env name="MAGPIE_APPLICATION_PREP_ENABLED" value="false"/>
     </php>
 </phpunit>

@@ -40,6 +40,15 @@ final class UpdatePreferencesRequest extends FormRequest
             'scoring_criteria' => ['sometimes', 'nullable', 'string', 'max:10000'],
             // Hand-corrections to the text extracted from the uploaded file.
             'resume_text' => ['sometimes', 'nullable', 'string', 'max:100000'],
+            // What application prep may type into a form (blank = read from the resume).
+            'application_profile' => ['sometimes', 'nullable', 'array:first_name,last_name,email,phone,linkedin,website,location'],
+            'application_profile.first_name' => ['nullable', 'string', 'max:100'],
+            'application_profile.last_name' => ['nullable', 'string', 'max:100'],
+            'application_profile.email' => ['nullable', 'email', 'max:200'],
+            'application_profile.phone' => ['nullable', 'string', 'max:40'],
+            'application_profile.linkedin' => ['nullable', 'url', 'max:300'],
+            'application_profile.website' => ['nullable', 'url', 'max:300'],
+            'application_profile.location' => ['nullable', 'string', 'max:200'],
         ];
     }
 

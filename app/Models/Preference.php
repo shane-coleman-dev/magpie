@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $resume_uploaded_at
  * @property int $min_match_percent
  * @property int $min_fit_percent
+ * @property array<string, string|null>|null $application_profile
  */
 #[Fillable([
     'user_id',
@@ -40,6 +41,7 @@ use Illuminate\Support\Carbon;
     'resume_uploaded_at',
     'min_match_percent',
     'min_fit_percent',
+    'application_profile',
 ])]
 class Preference extends Model
 {
@@ -167,6 +169,7 @@ class Preference extends Model
             'include_stack' => 'array',
             'exclude_stack' => 'array',
             'resume_uploaded_at' => 'datetime',
+            'application_profile' => 'array',
         ];
     }
 }
