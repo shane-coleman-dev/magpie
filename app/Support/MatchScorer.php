@@ -22,6 +22,16 @@ use App\Models\Preference;
  * Score = 70% terms + 30% title. Returns null when there's no profile
  * to compare against (no resume, titles or stack yet): the gate then
  * lets everything through rather than guessing.
+ *
+ * Once the owner has set target titles and/or wanted stack, those are
+ * "my criteria" and the score is built from them instead (tested on 880
+ * real postings, 2026-12-11: resume overlap alone passed two-thirds of
+ * them, sales and assistant roles included):
+ *  - stack (50%): the share of wanted-stack items the posting mentions
+ *    ("Vue" also matches "Vue.js", "Postgres" "PostgreSQL", "PHP" "PHP8");
+ *  - title (30%): 1 when a target-title pattern matches, else 0;
+ *  - resume (20%): the terms share above, as a tie-breaker.
+ * A part the owner hasn't set is left out and the rest re-weighted.
  */
 final class MatchScorer
 {
@@ -31,6 +41,12 @@ final class MatchScorer
     private const TERMS_WEIGHT = 0.7;
 
     private const TITLE_WEIGHT = 0.3;
+
+    private const CRITERIA_STACK_WEIGHT = 0.5;
+
+    private const CRITERIA_TITLE_WEIGHT = 0.3;
+
+    private const CRITERIA_RESUME_WEIGHT = 0.2;
 
     /** Short tokens that still carry meaning in job postings. */
     private const SHORT_KEEP = ['go', 'c#', 'c++', 'ai', 'ml', 'qa', 'ui', 'ux', 'js', 'pm', 'hr', 'it', 'bi', 'r', 'sql', 'aws', 'gcp', 'api', 'css', 'php', 'seo', 'crm', 'erp', 'cpa', 'rn'];
@@ -92,9 +108,51 @@ final class MatchScorer
         $covered = count(array_filter($top, fn (string $term) => isset($profile[$term])));
         $termsShare = $covered / count($top);
 
+        $stack = array_values(array_filter(array_map('trim', $preferences->include_stack ?? []), fn (string $item) => $item !== ''));
+        $titles = array_values(array_filter($preferences->include_titles ?? [], fn (string $pattern) => trim($pattern) !== ''));
+
+        if ($stack !== [] || $titles !== []) {
+            return $this->criteriaScore($title, $text, $stack, $titles, $termsShare);
+        }
+
         $titleShare = $this->titleShare($title, $profile, $preferences);
 
         return (int) round(100 * (self::TERMS_WEIGHT * $termsShare + self::TITLE_WEIGHT * $titleShare));
+    }
+
+    /**
+     * @param  array<int, string>  $stack
+     * @param  array<int, string>  $titles
+     */
+    private function criteriaScore(string $title, string $text, array $stack, array $titles, float $termsShare): int
+    {
+        /** @var array<int, array{0: float, 1: float}> $parts weight, value */
+        $parts = [[self::CRITERIA_RESUME_WEIGHT, $termsShare]];
+
+        if ($stack !== []) {
+            $haystack = $title."\n".$text;
+            $found = count(array_filter($stack, fn (string $item) => $this->mentions($item, $haystack)));
+            $parts[] = [self::CRITERIA_STACK_WEIGHT, $found / count($stack)];
+        }
+
+        if ($titles !== []) {
+            $matched = array_filter($titles, fn (string $pattern) => $this->patternMatches($pattern, $title)) !== [];
+            $parts[] = [self::CRITERIA_TITLE_WEIGHT, $matched ? 1.0 : 0.0];
+        }
+
+        $weights = array_sum(array_column($parts, 0));
+        $score = array_sum(array_map(fn (array $part) => $part[0] * $part[1], $parts)) / $weights;
+
+        return (int) round(100 * $score);
+    }
+
+    /**
+     * Whole-word, case-insensitive, allowing the usual suffixes: "Vue" in
+     * "Vue.js", "Node" in "NodeJS", "Postgres" in "PostgreSQL", "PHP" in "PHP8".
+     */
+    private function mentions(string $item, string $text): bool
+    {
+        return preg_match('/(?<![\w.])'.preg_quote($item, '/').'(?:\.?js|ql|\d[\d.]*)?(?![\w])/i', $text) === 1;
     }
 
     /**

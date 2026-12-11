@@ -214,3 +214,32 @@ test('new preferences default both minimums to 20%', function () {
         ->assertJsonPath('data.min_match_percent', 20)
         ->assertJsonPath('data.min_fit_percent', 20);
 });
+
+test('with target titles and stack set, the match is built from those criteria', function () {
+    $preferences = Preference::factory()->make([
+        'resume_text' => 'Senior PHP developer. Laravel, Vue, MySQL, AWS.',
+        'include_titles' => ['PHP', 'Laravel', 'Full[- ]?Stack'],
+        'include_stack' => ['PHP', 'Laravel', 'Vue', 'MySQL', 'Postgres'],
+    ]);
+    $scorer = new MatchScorer;
+
+    $laravel = $scorer->score('Senior Laravel Developer', 'We build with Laravel, PHP8, Vue.js and PostgreSQL on AWS. Our product helps clinics book patients.', $preferences);
+    $sales = $scorer->score('Senior Sales Engineer', 'Own a quota, run demos for enterprise accounts, partner with account executives on deals.', $preferences);
+
+    // stack 4/5 (Vue.js and PostgreSQL count), title matched, plus a share of resume overlap
+    expect($laravel)->toBeGreaterThanOrEqual(70)
+        ->and($sales)->toBeLessThan(20);
+});
+
+test('a criteria part the owner has not set is left out and the rest re-weighted', function () {
+    $scorer = new MatchScorer;
+    $text = 'Laravel and PHP with Vue.';
+
+    $titlesOnly = Preference::factory()->make(['resume_text' => null, 'include_titles' => ['Laravel'], 'include_stack' => []]);
+    $stackOnly = Preference::factory()->make(['resume_text' => null, 'include_titles' => [], 'include_stack' => ['PHP', 'Go']]);
+
+    // title 1.0 (0.3) + resume share 1/4 (0.2 x 0.25; only "laravel" is in the profile), over 0.5
+    expect($scorer->score('Laravel Developer', $text, $titlesOnly))->toBe(70)
+        // stack 1/2 (0.5 x 0.5) + resume share (0.2 x s), over 0.7
+        ->and($scorer->score('Developer', $text, $stackOnly))->toBeBetween(35, 65);
+});

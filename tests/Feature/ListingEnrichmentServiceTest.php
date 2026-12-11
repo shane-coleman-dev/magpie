@@ -17,7 +17,7 @@ test('a successful fetch with a real body moves the listing to fetched', functio
 
     Http::fake(['example.com/*' => Http::response($html, 200)]);
 
-    $listing = Listing::factory()->create(['canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
 
     $result = $this->service->enrich($listing);
 
@@ -32,7 +32,7 @@ test('a successful fetch with a real body moves the listing to fetched', functio
 test('a 401 or 403 response is treated as a login wall', function (int $status) {
     Http::fake(['example.com/*' => Http::response('', $status)]);
 
-    $listing = Listing::factory()->create(['canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
 
     $result = $this->service->enrich($listing);
 
@@ -50,7 +50,7 @@ test('page content that reads as a sign-in wall moves the listing to needs_brows
 
     Http::fake(['example.com/*' => Http::response($html, 200)]);
 
-    $listing = Listing::factory()->create(['canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
 
     $result = $this->service->enrich($listing);
 
@@ -66,7 +66,7 @@ test('a 200 response with an empty JS-rendered shell moves the listing to needs_
 
     Http::fake(['example.com/*' => Http::response($html, 200)]);
 
-    $listing = Listing::factory()->create(['canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
 
     $result = $this->service->enrich($listing);
 
@@ -80,7 +80,7 @@ test('a 200 response with an empty JS-rendered shell moves the listing to needs_
 test('a server error marks the listing enrichment_failed, not needs_browser', function () {
     Http::fake(['example.com/*' => Http::response('Internal Server Error', 500)]);
 
-    $listing = Listing::factory()->create(['canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
 
     $result = $this->service->enrich($listing);
 
@@ -94,7 +94,7 @@ test('a server error marks the listing enrichment_failed, not needs_browser', fu
 test('a connection failure marks the listing enrichment_failed', function () {
     Http::fake(['example.com/*' => Http::failedConnection('Could not resolve host')]);
 
-    $listing = Listing::factory()->create(['canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'canonical_url' => 'https://example.com/jobs/123', 'state' => 'new']);
 
     $result = $this->service->enrich($listing);
 
@@ -107,7 +107,7 @@ test('a connection failure marks the listing enrichment_failed', function () {
 
 test('a bot-protection challenge served as a 503 moves the listing to needs_browser, not enrichment_failed', function () {
     Http::fake(['*' => Http::response('<html><head><title>Just a moment...</title></head><body></body></html>', 503)]);
-    $listing = Listing::factory()->create(['state' => 'new', 'canonical_url' => 'https://jobs.example.com/1']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'state' => 'new', 'raw_text' => null, 'canonical_url' => 'https://jobs.example.com/1']);
 
     app(ListingEnrichmentService::class)->enrich($listing);
 
@@ -116,7 +116,7 @@ test('a bot-protection challenge served as a 503 moves the listing to needs_brow
 
 test('a 404 posting is enrichment_failed, not needs_browser', function () {
     Http::fake(['*' => Http::response('gone', 404)]);
-    $listing = Listing::factory()->create(['state' => 'new', 'canonical_url' => 'https://jobs.example.com/1']);
+    $listing = Listing::factory()->create(['raw_text' => null, 'state' => 'new', 'raw_text' => null, 'canonical_url' => 'https://jobs.example.com/1']);
 
     app(ListingEnrichmentService::class)->enrich($listing);
 

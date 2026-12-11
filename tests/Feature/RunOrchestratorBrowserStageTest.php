@@ -36,6 +36,7 @@ function botCheckedListing(User $user, string $url): Listing
 
     return Listing::factory()->for($user)->create([
         'state' => 'new',
+        'raw_text' => null, // nothing from the feed, so enrichment must fetch it
         'canonical_url' => $url,
         'title' => 'Senior PHP Engineer',
         'location_text' => null,
