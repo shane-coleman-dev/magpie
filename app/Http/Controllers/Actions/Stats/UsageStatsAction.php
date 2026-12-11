@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Actions\Stats;
 
+use App\Models\LlmCall;
 use App\Support\StatsRange;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,21 +21,6 @@ final class UsageStatsAction
     {
         $range = StatsRange::fromRequest($request);
 
-        // Aggregates, not columns: read them as attributes.
-        $stats = $range->llmCalls()
-            ->selectRaw('COUNT(*) as calls, SUM(cost_usd) as cost_usd, SUM(input_tokens) as input_tokens, SUM(output_tokens) as output_tokens, SUM(cache_read_input_tokens) as cache_read_input_tokens, SUM(cache_creation_input_tokens) as cache_creation_input_tokens')
-            ->first();
-
-        return response()->json([
-            'data' => [
-                'calls' => (int) $stats->getAttribute('calls'),
-                'cost_usd' => (float) ($stats->getAttribute('cost_usd') ?? 0),
-                'input_tokens' => (int) ($stats->getAttribute('input_tokens') ?? 0),
-                'output_tokens' => (int) ($stats->getAttribute('output_tokens') ?? 0),
-                'cache_read_input_tokens' => (int) ($stats->getAttribute('cache_read_input_tokens') ?? 0),
-                'cache_creation_input_tokens' => (int) ($stats->getAttribute('cache_creation_input_tokens') ?? 0),
-            ],
-            'meta' => $range->meta(),
-        ]);
+        return $range->json(LlmCall::totals($range->llmCalls()));
     }
 }

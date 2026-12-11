@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Actions\Stats;
 
 use App\Models\Listing;
+use App\Support\RatingCounts;
 use App\Support\StatsRange;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,14 +36,6 @@ final class RatingStatsAction
             ->whereDoesntHave('score')
             ->count();
 
-        return response()->json([
-            'data' => [
-                'Strong' => (int) ($rated['Strong'] ?? 0),
-                'Moderate' => (int) ($rated['Moderate'] ?? 0),
-                'Weak' => (int) ($rated['Weak'] ?? 0),
-                'Unscored' => $unscored,
-            ],
-            'meta' => $range->meta(),
-        ]);
+        return $range->json(RatingCounts::from($rated->put('Unscored', $unscored)));
     }
 }

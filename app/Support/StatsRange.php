@@ -9,6 +9,7 @@ use App\Models\Run;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -121,6 +122,17 @@ final class StatsRange
         }
 
         return Run::where('started_at', '>=', $this->since)->orderBy('started_at')->orderBy('id')->get();
+    }
+
+    /**
+     * The JSON reply every stats/insights panel gives: its data, any
+     * extra top-level keys, and this range's meta.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function json(mixed $data, array $extra = []): JsonResponse
+    {
+        return response()->json(['data' => $data, ...$extra, 'meta' => $this->meta()]);
     }
 
     /**

@@ -35,10 +35,6 @@ final class SourceStatsAction
             $buckets[$row['bucket']] += $row['count'];
         }
 
-        return response()->json([
-            'data' => $rows->values(),
-            'buckets' => $buckets,
-            'meta' => $range->meta(),
-        ]);
+        return $range->json($rows->values(), ['buckets' => $buckets]);
     }
 }
