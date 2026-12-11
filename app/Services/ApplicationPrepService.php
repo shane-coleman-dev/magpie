@@ -153,6 +153,42 @@ final class ApplicationPrepService
         return $this->finish($listing, self::DRAFTED, $url, $this->body($listing, $url, $result, $answers), ['scout' => $result, 'answers' => $answers]);
     }
 
+    /**
+     * Drafts the answers again from the questions already read (no
+     * Chrome), e.g. after the owner adds context. Only listings whose
+     * comment holds questions; returns null when there's nothing to redo.
+     *
+     * @throws LlmRateLimitedException
+     */
+    public function redraft(Listing $listing, Preference $preferences): ?string
+    {
+        $comment = ListingComment::query()
+            ->where('listing_id', $listing->id)
+            ->where('kind', ListingComment::APPLICATION_QUESTIONS)
+            ->first();
+        $result = $comment?->meta['scout'] ?? null;
+
+        if ($comment === null || ! is_array($result) || $listing->apply_prep_status !== self::DRAFTED) {
+            return null;
+        }
+
+        $questions = $this->questionsToDraft($result['steps'] ?? []);
+
+        if ($questions === []) {
+            return null;
+        }
+
+        $answers = $this->draft($listing, $preferences, $questions);
+        $url = (string) ($listing->apply_prep_url ?? $result['url'] ?? $listing->canonical_url);
+
+        $comment->update([
+            'body' => mb_substr($this->body($listing, $url, $result, $answers), 0, 60000),
+            'meta' => ['scout' => $result, 'answers' => $answers],
+        ]);
+
+        return self::DRAFTED;
+    }
+
     private function applicationUrl(Listing $listing): string
     {
         foreach ([$listing->original_url, $listing->canonical_url] as $url) {
@@ -227,6 +263,11 @@ final class ApplicationPrepService
     private function draft(Listing $listing, Preference $preferences, array $questions): array
     {
         $resume = mb_substr(trim((string) $preferences->resume_text), 0, 12000);
+        $context = mb_substr(trim((string) $preferences->application_context), 0, 20000);
+        $facts = $context !== '' ? 'the resume and the applicant\'s own context notes' : 'the resume';
+        $contextBlock = $context !== ''
+            ? "\n\nThe applicant's own context (experience, notes and lessons beyond the resume; as factual as the resume, and often the better source for stories and specifics):\n{$context}"
+            : '';
         $posting = mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) $listing->raw_text)), 0, 4000);
         $list = json_encode($questions, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $company = $listing->company ?? 'the employer';
@@ -236,17 +277,17 @@ final class ApplicationPrepService
 
         Rules:
         - First person, plain and specific. Short fields: a few words. Free-text questions: 2-5 sentences tied to this role.
-        - Use only facts from the resume. Never invent employers, dates, numbers, degrees or skills.
-        - When only the applicant can know the answer (salary expectations, work authorization or sponsorship, start date, relocation, notice period, references, how they heard about the job, anything about their personal circumstances), write a bracketed placeholder such as "[Your call: ...]" with a brief suggestion if the resume hints at one, and set needs_you to true.
+        - Use only facts from {$facts}. Never invent employers, dates, numbers, degrees or skills.
+        - When only the applicant can know the answer (salary expectations, work authorization or sponsorship, start date, relocation, notice period, references, how they heard about the job, anything about their personal circumstances) and {$facts} does not say, write a bracketed placeholder such as "[Your call: ...]" with a brief suggestion if it hints at one, and set needs_you to true.
         - Voluntary demographic or EEO questions (gender, race, veteran, disability): answer "[Your choice: voluntary]" with needs_you true.
-        - For select, radio or checkbox questions, answer with one of the listed options when the resume supports it.
+        - For select, radio or checkbox questions, answer with one of the listed options when {$facts} supports it.
         - File uploads other than the resume: say what to attach; for a cover letter, draft a short one.
 
         Job: {$listing->title} at {$company}
         Posting text: {$posting}
 
         Resume:
-        {$resume}
+        {$resume}{$contextBlock}
 
         Questions (JSON):
         {$list}

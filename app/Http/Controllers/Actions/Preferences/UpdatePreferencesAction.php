@@ -20,7 +20,7 @@ final class UpdatePreferencesAction
         $preferences = Preference::forUser($request->user());
         $data = $request->validated();
 
-        foreach (['scoring_criteria', 'resume_text'] as $field) {
+        foreach (['scoring_criteria', 'resume_text', 'application_context'] as $field) {
             if (array_key_exists($field, $data) && trim((string) $data[$field]) === '') {
                 $data[$field] = null;
             }

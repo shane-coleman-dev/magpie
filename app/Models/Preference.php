@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int $min_match_percent
  * @property int $min_fit_percent
  * @property array<string, string|null>|null $application_profile
+ * @property string|null $application_context
  */
 #[Fillable([
     'user_id',
@@ -42,6 +43,7 @@ use Illuminate\Support\Carbon;
     'min_match_percent',
     'min_fit_percent',
     'application_profile',
+    'application_context',
 ])]
 class Preference extends Model
 {

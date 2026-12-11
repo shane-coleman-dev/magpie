@@ -49,6 +49,8 @@ final class UpdatePreferencesRequest extends FormRequest
             'application_profile.linkedin' => ['nullable', 'url', 'max:300'],
             'application_profile.website' => ['nullable', 'url', 'max:300'],
             'application_profile.location' => ['nullable', 'string', 'max:200'],
+            // Extra experience/notes drawn on for draft answers (empty = resume only).
+            'application_context' => ['sometimes', 'nullable', 'string', 'max:20000'],
         ];
     }
 

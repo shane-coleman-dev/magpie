@@ -24,6 +24,8 @@ export interface Preferences {
     /** What application prep may type into forms; blank fields use application_profile_from_resume. */
     application_profile: ApplicationProfile
     application_profile_from_resume: ApplicationProfile
+    /** Extra experience/notes drawn on for draft answers; null = resume only. */
+    application_context: string | null
 }
 
 export interface ApplicationProfile {
@@ -52,5 +54,6 @@ export type PreferencesUpdate = Partial<
         | 'scoring_criteria'
         | 'resume_text'
         | 'application_profile'
+        | 'application_context'
     >
 >

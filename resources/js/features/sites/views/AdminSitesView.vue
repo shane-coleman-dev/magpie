@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/shared/lib/api'
 import AppHeader from '@/shared/components/AppHeader.vue'
+import ApplicationContextCard from '@/features/preferences/components/ApplicationContextCard.vue'
 import ApplicationProfileCard from '@/features/preferences/components/ApplicationProfileCard.vue'
 import ResumePanel from '@/features/preferences/components/ResumePanel.vue'
 import ScoringPanel from '@/features/preferences/components/ScoringPanel.vue'
@@ -132,6 +133,18 @@ onMounted(loadSites)
                             <span v-if="prefsStatus" class="text-sm" :class="prefsStatus.kind === 'ok' ? 'text-teal-300' : 'text-red-400'">{{ prefsStatus.text }}</span>
                         </template>
                     </ApplicationProfileCard>
+                    <ApplicationContextCard
+                        v-if="tab === 'resume' && prefs.preferences.value"
+                        class="q-mt-md"
+                        :preferences="prefs.preferences.value"
+                        :errors="prefs.errors.value"
+                        :saving="prefs.saving.value"
+                        @save="(context) => prefs.save({ application_context: context }, 'Context saved.')"
+                    >
+                        <template #status>
+                            <span v-if="prefsStatus" class="text-sm" :class="prefsStatus.kind === 'ok' ? 'text-teal-300' : 'text-red-400'">{{ prefsStatus.text }}</span>
+                        </template>
+                    </ApplicationContextCard>
                 </div>
 
                 <template v-else>

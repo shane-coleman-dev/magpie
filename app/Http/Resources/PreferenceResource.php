@@ -45,6 +45,7 @@ final class PreferenceResource extends JsonResource
                 is_array($this->application_profile) ? $this->application_profile : [],
                 fn ($value) => $value !== null && $value !== '',
             ),
+            'application_context' => $this->application_context,
             'application_profile_from_resume' => (object) ApplicationProfile::fromResume((string) $this->resume_text),
         ];
     }
