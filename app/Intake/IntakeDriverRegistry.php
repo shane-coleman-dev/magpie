@@ -28,6 +28,12 @@ final class IntakeDriverRegistry
         'larajobs' => ['class' => LaraJobsDriver::class, 'driver' => 'rss', 'host' => 'larajobs.com'],
         'remotive' => ['class' => RemotiveDriver::class, 'driver' => 'api', 'host' => 'remotive.com'],
         'remote_ok' => ['class' => RemoteOkDriver::class, 'driver' => 'api', 'host' => 'remoteok.com'],
+        'himalayas' => ['class' => HimalayasDriver::class, 'driver' => 'api', 'host' => 'himalayas.app'],
+        'jobicy' => ['class' => JobicyDriver::class, 'driver' => 'api', 'host' => 'jobicy.com'],
+        'hn_who_is_hiring' => ['class' => HackerNewsHiringDriver::class, 'driver' => 'api', 'host' => 'hn.algolia.com'],
+        'greenhouse' => ['class' => GreenhouseDriver::class, 'driver' => 'api', 'host' => 'boards-api.greenhouse.io'],
+        'lever' => ['class' => LeverDriver::class, 'driver' => 'api', 'host' => 'api.lever.co'],
+        'ashby' => ['class' => AshbyDriver::class, 'driver' => 'api', 'host' => 'api.ashbyhq.com'],
         'html' => ['class' => HtmlIntakeDriver::class, 'driver' => 'html', 'host' => null],
     ];
 

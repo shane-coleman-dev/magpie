@@ -24,6 +24,14 @@ final class ListingEnrichmentService
 
     public function enrich(Listing $listing): string
     {
+        // Feeds and APIs that send the whole description (Himalayas,
+        // Jobicy, company boards, Hacker News posts) need no second fetch.
+        if (mb_strlen(trim((string) $listing->raw_text)) >= (int) config('magpie.enrichment.min_stub_text')) {
+            $listing->update(['state' => 'fetched']);
+
+            return 'fetched';
+        }
+
         try {
             $response = Http::timeout((int) config('magpie.enrichment.timeout'))->get($listing->canonical_url);
         } catch (ConnectionException $e) {

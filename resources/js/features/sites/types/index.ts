@@ -1,6 +1,16 @@
 export type SiteDriver = 'email' | 'rss' | 'api' | 'html' | 'browser'
 
-export type SiteAdapter = 'we_work_remotely' | 'larajobs' | 'remotive' | 'remote_ok'
+export type SiteAdapter =
+    | 'we_work_remotely'
+    | 'larajobs'
+    | 'remotive'
+    | 'remote_ok'
+    | 'himalayas'
+    | 'jobicy'
+    | 'hn_who_is_hiring'
+    | 'greenhouse'
+    | 'lever'
+    | 'ashby'
 
 export type SiteStatus = 'ok' | 'needs_login' | 'recipe_broken' | 'error'
 

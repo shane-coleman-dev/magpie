@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Intake\CompanyBoard;
 use App\Intake\IntakeDriverRegistry;
 use App\Support\Dom;
 use App\Support\PageAccess;
@@ -36,6 +37,14 @@ final class SiteProbeService
      */
     public function probe(string $url): array
     {
+        // A careers-page link (boards.greenhouse.io/acme, jobs.lever.co/acme,
+        // jobs.ashbyhq.com/acme) is checked as the board's API instead, and
+        // offered back as the URL to save.
+        $board = CompanyBoard::apiUrlFor($url);
+        if ($board !== null) {
+            $url = $board['url'];
+        }
+
         try {
             $response = Http::timeout((int) config('magpie.sites.probe_timeout'))
                 ->withHeaders(['Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.5'])
@@ -55,7 +64,7 @@ final class SiteProbeService
         if ($response->successful() && $this->isJson($response)) {
             return $this->result('api', $known['driver'] ?? 'api', $known
                 ? 'JSON API with a built-in adapter.'
-                : 'JSON API, but there is no adapter for this source yet — one needs adding in code.', $known['adapter'] ?? null, status: $response->status());
+                : 'JSON API, but there is no adapter for this source yet — one needs adding in code.', $known['adapter'] ?? null, $board['url'] ?? null, status: $response->status());
         }
 
         $access = $this->pageAccess->assess($response);

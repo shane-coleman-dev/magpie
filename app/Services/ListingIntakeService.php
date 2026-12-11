@@ -26,7 +26,10 @@ final class ListingIntakeService
     public function firstOrCreateFromStub(int $userId, array $stub, ?int $siteId = null): Listing
     {
         $canonicalUrl = UrlCanonicalizer::canonicalize($stub['url']);
-        $contentHash = self::contentHash($stub['company'] ?? null, $stub['title']);
+        // A title alone ("Senior Engineer") would merge different
+        // employers' jobs, so with no company the URL stands in for it.
+        $company = trim((string) ($stub['company'] ?? ''));
+        $contentHash = self::contentHash($company !== '' ? $company : $canonicalUrl, $stub['title']);
 
         $existing = Listing::where('user_id', $userId)
             ->where(function ($query) use ($canonicalUrl, $contentHash) {

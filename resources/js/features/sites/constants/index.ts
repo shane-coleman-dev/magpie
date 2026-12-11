@@ -6,7 +6,18 @@ import type { Site, SiteAdapter, SiteDriver, SiteProbeVerdict } from '../types'
 // keep in sync by hand, there's no shared source of truth across PHP/TS.
 export const siteDrivers: SiteDriver[] = ['email', 'rss', 'api', 'html', 'browser']
 
-export const siteAdapters: SiteAdapter[] = ['we_work_remotely', 'larajobs', 'remotive', 'remote_ok']
+export const siteAdapters: SiteAdapter[] = [
+    'we_work_remotely',
+    'larajobs',
+    'remotive',
+    'remote_ok',
+    'himalayas',
+    'jobicy',
+    'hn_who_is_hiring',
+    'greenhouse',
+    'lever',
+    'ashby',
+]
 
 export const siteColumns: QTableColumn<Site>[] = [
     { name: 'name', label: 'Name', field: 'name', align: 'left' },

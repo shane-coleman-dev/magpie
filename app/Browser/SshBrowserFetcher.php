@@ -58,6 +58,23 @@ final class SshBrowserFetcher implements BrowserFetcher
             status: isset($payload['status']) ? (int) $payload['status'] : null,
             title: (string) ($payload['title'] ?? ''),
             text: (string) ($payload['text'] ?? ''),
+            links: self::links($payload['links'] ?? []),
         );
+    }
+
+    /**
+     * @return array<int, array{text: string, href: string}>
+     */
+    private static function links(mixed $links): array
+    {
+        $clean = [];
+
+        foreach (is_array($links) ? $links : [] as $link) {
+            if (is_array($link) && is_string($link['href'] ?? null) && preg_match('#^https?://#', $link['href'])) {
+                $clean[] = ['text' => (string) ($link['text'] ?? ''), 'href' => $link['href']];
+            }
+        }
+
+        return $clean;
     }
 }

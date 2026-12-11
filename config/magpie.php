@@ -62,6 +62,9 @@ return [
         // length below which a 200 response is treated as a JS shell.
         'timeout' => env('MAGPIE_ENRICHMENT_TIMEOUT', 15),
         'min_body_length' => env('MAGPIE_ENRICHMENT_MIN_BODY_LENGTH', 200),
+        // A stub whose text from the feed/API is at least this long is
+        // taken as the full posting and not fetched again.
+        'min_stub_text' => env('MAGPIE_ENRICHMENT_MIN_STUB_TEXT', 600),
     ],
 
     'browser' => [
