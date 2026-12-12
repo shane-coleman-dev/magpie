@@ -10,6 +10,4 @@ namespace App\Browser;
  * the browser host's own block list: that's policy, not a failed
  * attempt, so it doesn't count against the listing's retries.
  */
-final class BrowserFetchException extends BrowserTierException
-{
-}
+final class BrowserFetchException extends BrowserTierException {}
