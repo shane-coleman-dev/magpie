@@ -6,6 +6,11 @@ type ByRange<T> = Partial<Record<StatsRange, Ranged<T>>>
 
 const RANGES: StatsRange[] = ['last_run', '7d']
 
+/** The sources endpoint puts its per-tile totals beside `data`, not inside it. */
+type SourcesResponse = { data: SourceStats['rows']; buckets: Record<SourceBucket, number>; meta: StatsMeta }
+
+const fetchStats = <T>(panel: string, range: StatsRange) => api.get<T>(`/api/stats/${panel}`, { params: { range } }).then(({ data }) => data)
+
 /**
  * Loads every dashboard tile's stats for both ranges up front, so
  * swiping a tile between "Last run" and "7 days" is instant rather than
@@ -23,21 +28,10 @@ export function useDashboardStats() {
         try {
             await Promise.all(
                 RANGES.flatMap((range) => [
-                    api
-                        .get<Ranged<RatingStats>>('/api/stats/ratings', { params: { range } })
-                        .then(({ data }) => (ratings.value[range] = data)),
-                    api
-                        .get<{ data: SourceStats['rows']; buckets: Record<SourceBucket, number>; meta: StatsMeta }>(
-                            '/api/stats/sources',
-                            { params: { range } },
-                        )
-                        .then(({ data }) => (sources.value[range] = { data: { rows: data.data, buckets: data.buckets }, meta: data.meta })),
-                    api
-                        .get<Ranged<UsageStats>>('/api/stats/usage', { params: { range } })
-                        .then(({ data }) => (usage.value[range] = data)),
-                    api
-                        .get<Ranged<BrowserStats>>('/api/stats/browser', { params: { range } })
-                        .then(({ data }) => (browser.value[range] = data)),
+                    fetchStats<Ranged<RatingStats>>('ratings', range).then((stats) => (ratings.value[range] = stats)),
+                    fetchStats<SourcesResponse>('sources', range).then(({ data, buckets, meta }) => (sources.value[range] = { data: { rows: data, buckets }, meta })),
+                    fetchStats<Ranged<UsageStats>>('usage', range).then((stats) => (usage.value[range] = stats)),
+                    fetchStats<Ranged<BrowserStats>>('browser', range).then((stats) => (browser.value[range] = stats)),
                 ]),
             )
         } finally {

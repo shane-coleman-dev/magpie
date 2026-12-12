@@ -108,6 +108,15 @@ class Listing extends Model
     }
 
     /**
+     * The posting text on one line, whitespace collapsed and cut to
+     * $chars characters: what goes into a prompt as "text from the listing".
+     */
+    public function summary(int $chars): string
+    {
+        return mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) $this->raw_text)), 0, $chars);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

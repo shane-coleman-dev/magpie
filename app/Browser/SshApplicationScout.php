@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Browser;
 
 use App\Contracts\ApplicationScout;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Process;
 
 /**
  * Runs apply-scout on the Chrome VM through the same SSH key as
@@ -19,38 +17,20 @@ final class SshApplicationScout implements ApplicationScout
 {
     public function scout(string $url, array $profile, ?string $resumeBytes, ?string $resumeName): array
     {
-        if (! preg_match('#^https?://[^\s\'"`\\\\]+$#', $url) || strlen($url) > 2048) {
-            throw new ApplicationScoutException('URL not accepted by the browser tier');
-        }
-
         $input = json_encode([
             'profile' => $profile,
             'resume_b64' => $resumeBytes !== null ? base64_encode($resumeBytes) : null,
             'resume_name' => $resumeName,
         ], JSON_THROW_ON_ERROR);
 
-        $result = Process::timeout((int) config('magpie.application_prep.timeout'))
-            ->input($input)
-            ->run([
-                (string) config('magpie.browser.ssh_binary'),
-                (string) config('magpie.browser.ssh_host'),
-                'apply-questions',
-                $url,
-            ]);
-
-        $payload = json_decode(trim($result->output()), true);
-
-        if (! is_array($payload)) {
-            Log::warning('Application scout gave no JSON', ['exit' => $result->exitCode(), 'stderr' => mb_substr($result->errorOutput(), 0, 300)]);
-
-            throw new ApplicationScoutException("Application scout failed (exit {$result->exitCode()})");
-        }
-
-        if (isset($payload['error'])) {
-            $error = mb_substr((string) $payload['error'], 0, 300);
-
-            throw new ApplicationScoutException("Browser: {$error}", str_starts_with($error, 'host blocked'));
-        }
+        $payload = SshBrowserTier::call(
+            'apply-questions',
+            $url,
+            (int) config('magpie.application_prep.timeout'),
+            'Application scout',
+            fn (string $message, bool $hostBlocked) => new ApplicationScoutException($message, $hostBlocked),
+            $input,
+        );
 
         return self::normalise($payload, $url);
     }

@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import BarList from '@/shared/charts/BarList.vue'
 import ColumnChart from '@/shared/charts/ColumnChart.vue'
 import Card from '@/shared/components/Card.vue'
+import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
+import EmptyState from '@/shared/components/EmptyState.vue'
 import { formatCount, formatRunDate } from '@/shared/lib/format'
 import { ratingCounts, ratings } from '@/shared/lib/ratings'
 import type { RatingRun } from '../types'
@@ -13,6 +15,15 @@ const props = defineProps<{ runs: RatingRun[] }>()
 const single = computed(() => (props.runs.length === 1 ? props.runs[0] : null))
 
 const total = (run: RatingRun) => ratings.reduce((sum, s) => sum + run[s.key], 0)
+
+const runColumns: DataTableColumn[] = [
+    { key: 'started_at', label: 'Started', nowrap: true, format: (v) => formatRunDate(String(v), true) },
+    { key: 'listings', label: 'Listings', right: true, format: (v) => formatCount(Number(v)) },
+    ...ratings.map((s) => ({ key: s.key, label: s.label, right: true, muted: true, format: (v: unknown) => formatCount(Number(v)) })),
+]
+
+/** Newest first, with each run's listing total alongside its rating counts. */
+const runRows = computed(() => [...props.runs].reverse().map((run) => ({ ...run, listings: total(run) })))
 </script>
 
 <template>
@@ -35,30 +46,11 @@ const total = (run: RatingRun) => ratings.reduce((sum, s) => sum + run[s.key], 0
                 :values="runs.map(ratingCounts)"
                 :format="formatCount"
             />
-            <div v-else class="py-6 text-center text-sm text-zinc-500">No runs in this range.</div>
+            <EmptyState v-else centered>No runs in this range.</EmptyState>
         </Card>
 
         <Card v-if="runs.length > 1" title="Runs">
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-sm">
-                    <thead>
-                        <tr class="text-left text-xs text-zinc-500">
-                            <th class="py-2 pr-4 font-medium">Started</th>
-                            <th class="py-2 pr-4 text-right font-medium">Listings</th>
-                            <th v-for="s in ratings" :key="s.key" class="py-2 pr-4 text-right font-medium last:pr-0">{{ s.label }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="run in [...runs].reverse()" :key="run.run_id" class="border-t border-white/5 text-zinc-300">
-                            <td class="py-2 pr-4 whitespace-nowrap">{{ formatRunDate(run.started_at, true) }}</td>
-                            <td class="py-2 pr-4 text-right tabular-nums">{{ formatCount(total(run)) }}</td>
-                            <td v-for="s in ratings" :key="s.key" class="py-2 pr-4 text-right text-zinc-400 tabular-nums last:pr-0">
-                                {{ formatCount(run[s.key]) }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <DataTable :columns="runColumns" :rows="runRows" row-key="run_id" />
         </Card>
     </div>
 </template>

@@ -15,6 +15,7 @@ use App\Models\ListingComment;
 use App\Models\Preference;
 use App\Models\User;
 use App\Support\ApplicationProfile;
+use App\Support\HostList;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -91,18 +92,7 @@ final class ApplicationPrepService
      */
     public static function isAts(?string $url): bool
     {
-        $host = strtolower((string) parse_url((string) $url, PHP_URL_HOST));
-        $hosts = config('magpie.application_prep.ats_hosts');
-        $hosts = is_array($hosts) ? $hosts : explode(',', (string) $hosts);
-
-        foreach ($hosts as $ats) {
-            $ats = strtolower(trim((string) $ats));
-            if ($ats !== '' && ($host === $ats || str_ends_with($host, '.'.$ats))) {
-                return true;
-            }
-        }
-
-        return false;
+        return HostList::match($url, HostList::fromConfig('magpie.application_prep.ats_hosts')) !== null;
     }
 
     /**
@@ -268,7 +258,7 @@ final class ApplicationPrepService
         $contextBlock = $context !== ''
             ? "\n\nThe applicant's own context (experience, notes and lessons beyond the resume; as factual as the resume, and often the better source for stories and specifics):\n{$context}"
             : '';
-        $posting = mb_substr(trim((string) preg_replace('/\s+/', ' ', (string) $listing->raw_text)), 0, 4000);
+        $posting = $listing->summary(4000);
         $list = json_encode($questions, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $company = $listing->company ?? 'the employer';
 

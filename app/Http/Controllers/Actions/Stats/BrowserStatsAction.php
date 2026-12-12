@@ -36,15 +36,12 @@ final class BrowserStatsAction
             ->where('browser_attempts', '<', (int) config('magpie.browser.max_attempts'))
             ->count();
 
-        return response()->json([
-            'data' => [
-                'enabled' => BrowserEnrichmentService::enabled(),
-                'opened' => $total,
-                'got_through' => $gotThrough,
-                'still_blocked' => $stillBlocked,
-                'waiting' => $waiting,
-            ],
-            'meta' => $range->meta(),
+        return $range->json([
+            'enabled' => BrowserEnrichmentService::enabled(),
+            'opened' => $total,
+            'got_through' => $gotThrough,
+            'still_blocked' => $stillBlocked,
+            'waiting' => $waiting,
         ]);
     }
 }

@@ -39,6 +39,6 @@ final class SourceInsightsAction
                 'total' => (int) $row->total,
             ]);
 
-        return response()->json(['data' => $rows->values(), 'meta' => $range->meta()]);
+        return $range->json($rows->values());
     }
 }

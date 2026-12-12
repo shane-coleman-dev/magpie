@@ -12,35 +12,27 @@ use Illuminate\Http\Client\Response;
  * One company's Greenhouse job board (public API, one site per company):
  * https://boards-api.greenhouse.io/v1/boards/{company}/jobs?content=true
  */
-final class GreenhouseDriver implements IntakeDriver
+final class GreenhouseDriver extends AbstractIntakeDriver
 {
-    public function headers(): array
-    {
-        return [];
-    }
-
     public function parse(Site $site, Response $response): array
     {
         $stubs = [];
 
         foreach ($response->json('jobs') ?? [] as $job) {
-            $url = (string) ($job['absolute_url'] ?? '');
-            $title = trim((string) ($job['title'] ?? ''));
+            $location = StubText::clean($job['location']['name'] ?? null);
 
-            if ($url === '' || $title === '') {
-                continue;
+            $stub = self::stub(
+                url: $job['absolute_url'] ?? null,
+                title: $job['title'] ?? null,
+                company: StubText::clean($job['company_name'] ?? null) ?? CompanyBoard::companyName($site),
+                location: $location,
+                remoteType: RemoteTypeGuesser::guess($location),
+                rawText: StubText::fromHtml($job['content'] ?? null),
+            );
+
+            if ($stub !== null) {
+                $stubs[] = $stub;
             }
-
-            $location = trim((string) ($job['location']['name'] ?? ''));
-
-            $stubs[] = [
-                'url' => $url,
-                'company' => trim((string) ($job['company_name'] ?? '')) ?: CompanyBoard::companyName($site),
-                'title' => $title,
-                'location_text' => $location !== '' ? $location : null,
-                'remote_type' => RemoteTypeGuesser::guess($location),
-                'raw_text' => StubText::fromHtml($job['content'] ?? null),
-            ];
         }
 
         return $stubs;

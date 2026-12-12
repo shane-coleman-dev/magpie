@@ -4,11 +4,21 @@ import BarList from '@/shared/charts/BarList.vue'
 import ColumnChart from '@/shared/charts/ColumnChart.vue'
 import { seriesColor } from '@/shared/charts/palette'
 import Card from '@/shared/components/Card.vue'
+import DataTable, { type DataTableColumn } from '@/shared/components/DataTable.vue'
+import EmptyState from '@/shared/components/EmptyState.vue'
 import { formatCount, formatRunDate, formatTokens, formatUsd, formatUsdTick } from '@/shared/lib/format'
 import type { CostBreakdown, CostInsights } from '../types'
 import FigureTile from './FigureTile.vue'
 
 const props = defineProps<{ data: CostInsights }>()
+
+const runColumns: DataTableColumn[] = [
+    { key: 'started_at', label: 'Started', nowrap: true, format: (v) => formatRunDate(String(v), true) },
+    { key: 'trigger', label: 'Trigger', muted: true },
+    { key: 'status', label: 'Status', muted: true },
+    { key: 'calls', label: 'Calls', right: true, format: (v) => formatCount(Number(v)) },
+    { key: 'cost_usd', label: 'Cost', right: true, format: (v) => formatUsd(Number(v)) },
+]
 
 const costSeries = [{ key: 'cost', label: 'Cost', color: seriesColor }]
 
@@ -53,45 +63,24 @@ const breakdownRows = (rows: CostBreakdown[]) => rows.map((r) => ({ key: r.label
                 :format="formatUsd"
                 :tick-format="formatUsdTick"
             />
-            <div v-else class="py-6 text-center text-sm text-zinc-500">
+            <EmptyState v-else centered>
                 {{ data.runs.length ? 'Switch to 7 or 30 days to see the trend across runs.' : 'No runs in this range.' }}
-            </div>
+            </EmptyState>
         </Card>
 
         <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <Card title="By task">
                 <BarList v-if="data.by_task.length" :rows="breakdownRows(data.by_task)" :series="costSeries" :format="formatUsd" />
-                <div v-else class="text-sm text-zinc-500">No calls in this range.</div>
+                <EmptyState v-else>No calls in this range.</EmptyState>
             </Card>
             <Card title="By model">
                 <BarList v-if="data.by_model.length" :rows="breakdownRows(data.by_model)" :series="costSeries" :format="formatUsd" />
-                <div v-else class="text-sm text-zinc-500">No calls in this range.</div>
+                <EmptyState v-else>No calls in this range.</EmptyState>
             </Card>
         </div>
 
         <Card v-if="data.runs.length" title="Runs">
-            <div class="overflow-x-auto">
-                <table class="w-full border-collapse text-sm">
-                    <thead>
-                        <tr class="text-left text-xs text-zinc-500">
-                            <th class="py-2 pr-4 font-medium">Started</th>
-                            <th class="py-2 pr-4 font-medium">Trigger</th>
-                            <th class="py-2 pr-4 font-medium">Status</th>
-                            <th class="py-2 pr-4 text-right font-medium">Calls</th>
-                            <th class="py-2 text-right font-medium">Cost</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="run in [...data.runs].reverse()" :key="run.run_id" class="border-t border-white/5 text-zinc-300">
-                            <td class="py-2 pr-4 whitespace-nowrap">{{ formatRunDate(run.started_at, true) }}</td>
-                            <td class="py-2 pr-4 text-zinc-400">{{ run.trigger }}</td>
-                            <td class="py-2 pr-4 text-zinc-400">{{ run.status }}</td>
-                            <td class="py-2 pr-4 text-right tabular-nums">{{ formatCount(run.calls) }}</td>
-                            <td class="py-2 text-right tabular-nums">{{ formatUsd(run.cost_usd) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <DataTable :columns="runColumns" :rows="[...data.runs].reverse()" row-key="run_id" />
         </Card>
     </div>
 </template>

@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Browser\BrowserFetchException;
 use App\Contracts\BrowserFetcher;
 use App\Models\Listing;
+use App\Support\HostList;
 use App\Support\PageAccess;
 use Illuminate\Support\Carbon;
 
@@ -113,16 +114,6 @@ final class BrowserEnrichmentService
 
     private function isSkippedHost(string $url): bool
     {
-        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
-
-        foreach ((array) config('magpie.browser.skip_hosts') as $skip) {
-            $skip = strtolower(trim((string) $skip));
-
-            if ($skip !== '' && ($host === $skip || str_ends_with($host, '.'.$skip))) {
-                return true;
-            }
-        }
-
-        return false;
+        return HostList::match($url, HostList::fromConfig('magpie.browser.skip_hosts')) !== null;
     }
 }

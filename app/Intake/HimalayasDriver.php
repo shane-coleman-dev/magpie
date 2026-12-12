@@ -11,13 +11,8 @@ use Illuminate\Http\Client\Response;
  * Himalayas public jobs API (remote jobs only). Search returns 20 a page:
  * https://himalayas.app/jobs/api/search?q=laravel
  */
-final class HimalayasDriver implements IntakeDriver
+final class HimalayasDriver extends AbstractIntakeDriver
 {
-    public function headers(): array
-    {
-        return [];
-    }
-
     public function parse(Site $site, Response $response): array
     {
         $stubs = [];
@@ -28,23 +23,21 @@ final class HimalayasDriver implements IntakeDriver
                 $url = (string) ($job['applicationLink'] ?? '');
             }
 
-            $title = trim((string) ($job['title'] ?? ''));
-
-            if ($url === '' || $title === '') {
-                continue;
-            }
-
-            $stubs[] = [
-                'url' => $url,
-                'company' => trim((string) ($job['companyName'] ?? '')) ?: null,
-                'title' => $title,
-                'location_text' => self::location($job['locationRestrictions'] ?? []),
-                'remote_type' => 'remote',
-                'raw_text' => StubText::join(
+            $stub = self::stub(
+                url: $url,
+                title: $job['title'] ?? null,
+                company: $job['companyName'] ?? null,
+                location: self::location($job['locationRestrictions'] ?? []),
+                remoteType: 'remote',
+                rawText: StubText::join(
                     StubText::fromHtml($job['description'] ?? null) ?? StubText::fromHtml($job['excerpt'] ?? null),
                     StubText::salaryLine($job['minSalary'] ?? null, $job['maxSalary'] ?? null, $job['currency'] ?? null, $job['salaryPeriod'] ?? null),
                 ),
-            ];
+            );
+
+            if ($stub !== null) {
+                $stubs[] = $stub;
+            }
         }
 
         return $stubs;

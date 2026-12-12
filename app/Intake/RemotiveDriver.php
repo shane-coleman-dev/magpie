@@ -14,30 +14,27 @@ use Illuminate\Http\Client\Response;
  * catch-up) is well under that, and this is a private single-user
  * dashboard, not a public job board republishing their listings.
  */
-final class RemotiveDriver implements IntakeDriver
+final class RemotiveDriver extends AbstractIntakeDriver
 {
-    public function headers(): array
-    {
-        return [];
-    }
-
     public function parse(Site $site, Response $response): array
     {
-        $jobs = $response->json('jobs') ?? [];
-
         $stubs = [];
 
-        foreach ($jobs as $job) {
-            $location = (string) ($job['candidate_required_location'] ?? '');
+        foreach ($response->json('jobs') ?? [] as $job) {
+            $location = StubText::clean($job['candidate_required_location'] ?? null);
 
-            $stubs[] = [
-                'url' => $job['url'],
-                'company' => trim($job['company_name'] ?? '') ?: null,
-                'title' => $job['title'],
-                'location_text' => $location !== '' ? $location : null,
-                'remote_type' => RemoteTypeGuesser::guess($location) ?? 'remote',
-                'raw_text' => trim(strip_tags(html_entity_decode((string) ($job['description'] ?? '')))) ?: null,
-            ];
+            $stub = self::stub(
+                url: $job['url'] ?? null,
+                title: $job['title'] ?? null,
+                company: $job['company_name'] ?? null,
+                location: $location,
+                remoteType: RemoteTypeGuesser::guess($location) ?? 'remote',
+                rawText: StubText::fromHtml($job['description'] ?? null),
+            );
+
+            if ($stub !== null) {
+                $stubs[] = $stub;
+            }
         }
 
         return $stubs;

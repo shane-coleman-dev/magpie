@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Actions\Insights;
 
 use App\Models\Listing;
 use App\Models\Run;
+use App\Support\RatingCounts;
 use App\Support\StatsRange;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,13 +35,10 @@ final class RatingInsightsAction
             return [
                 'run_id' => $run->id,
                 'started_at' => $run->started_at->toIso8601String(),
-                'Strong' => (int) ($counts['Strong'] ?? 0),
-                'Moderate' => (int) ($counts['Moderate'] ?? 0),
-                'Weak' => (int) ($counts['Weak'] ?? 0),
-                'Unscored' => (int) ($counts['Unscored'] ?? 0),
+                ...RatingCounts::from($counts),
             ];
         });
 
-        return response()->json(['data' => ['runs' => $runs->values()], 'meta' => $range->meta()]);
+        return $range->json(['runs' => $runs->values()]);
     }
 }

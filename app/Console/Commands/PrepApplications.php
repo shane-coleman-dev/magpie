@@ -9,10 +9,10 @@ use App\Models\Listing;
 use App\Models\Preference;
 use App\Models\User;
 use App\Services\ApplicationPrepService;
+use App\Support\PipelineLock;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 #[Signature('magpie:prep-applications {--limit=0 : stop after this many listings (0 = all eligible)} {--listing= : only this listing id} {--redraft : draft the answers again from the questions already read (no Chrome), e.g. after editing your context}')]
 #[Description('Run only the application-questions step: read each Strong/Moderate form up to its questions and draft answers (never submits)')]
@@ -20,18 +20,18 @@ class PrepApplications extends Command
 {
     public function handle(ApplicationPrepService $prep): int
     {
-        $user = User::where('email', config('magpie.admin_email'))->first();
+        $user = User::admin();
 
         if ($user === null) {
-            $this->error('No admin user found.');
+            $this->error(User::MISSING_ADMIN_MESSAGE);
 
             return self::FAILURE;
         }
 
         // Same lock as a full run, so the two never use Chrome at once.
-        $lock = Cache::lock('magpie:run-lock', 6 * 3600);
+        $lock = PipelineLock::acquire(6 * 3600);
 
-        if (! $lock->get()) {
+        if ($lock === null) {
             $this->warn('A pipeline run is in progress. Try again when it ends.');
 
             return self::FAILURE;

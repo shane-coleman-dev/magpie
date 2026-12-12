@@ -13,7 +13,7 @@ use Illuminate\Http\Client\Response;
  * <description> carries the full HTML job body, so this source needs
  * no separate enrichment fetch.
  */
-final class WeWorkRemotelyDriver implements IntakeDriver
+final class WeWorkRemotelyDriver extends AbstractIntakeDriver
 {
     public function headers(): array
     {
@@ -32,16 +32,20 @@ final class WeWorkRemotelyDriver implements IntakeDriver
 
         foreach ($xml->channel->item as $item) {
             [$company, $title] = $this->splitTitle((string) $item->title);
-            $region = (string) $item->region;
+            $region = StubText::clean((string) $item->region);
 
-            $stubs[] = [
-                'url' => (string) $item->link,
-                'company' => $company,
-                'title' => $title,
-                'location_text' => $region !== '' ? $region : null,
-                'remote_type' => RemoteTypeGuesser::guess($region) ?? 'remote',
-                'raw_text' => trim(strip_tags(html_entity_decode((string) $item->description))),
-            ];
+            $stub = self::stub(
+                url: (string) $item->link,
+                title: $title,
+                company: $company,
+                location: $region,
+                remoteType: RemoteTypeGuesser::guess($region) ?? 'remote',
+                rawText: StubText::fromHtml((string) $item->description),
+            );
+
+            if ($stub !== null) {
+                $stubs[] = $stub;
+            }
         }
 
         return $stubs;
