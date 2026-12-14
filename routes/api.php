@@ -26,6 +26,10 @@ use App\Http\Controllers\Actions\Stats\BrowserStatsAction;
 use App\Http\Controllers\Actions\Stats\RatingStatsAction;
 use App\Http\Controllers\Actions\Stats\SourceStatsAction;
 use App\Http\Controllers\Actions\Stats\UsageStatsAction;
+use App\Http\Controllers\Actions\Yeti\YetiListingAction;
+use App\Http\Controllers\Actions\Yeti\YetiListingsAction;
+use App\Http\Controllers\Actions\Yeti\YetiSummaryAction;
+use App\Http\Middleware\YetiToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/user', CurrentUserAction::class)->middleware('auth:sanctum');
@@ -67,4 +71,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/sites/{site}/run', RunSiteAction::class);
         Route::post('/runs', RequestRunAction::class);
     });
+});
+
+// Read-only view for the household's Yeti (Core on VM 120): shared token, not a web login.
+Route::prefix('yeti')->middleware(YetiToken::class)->group(function () {
+    Route::get('/summary', YetiSummaryAction::class);
+    Route::get('/listings', YetiListingsAction::class);
+    Route::get('/listings/{id}', YetiListingAction::class)->whereNumber('id');
 });

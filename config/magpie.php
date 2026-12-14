@@ -6,6 +6,13 @@ return [
     'admin_email' => env('ADMIN_EMAIL'),
     'admin_password' => env('ADMIN_PASSWORD'),
 
+    // Read-only /api/yeti/* for the household's Yeti (Core). Off while the token is empty.
+    // ALLOWED_IPS: comma separated; empty = any address (the token still applies).
+    'yeti' => [
+        'token' => (string) env('YETI_API_TOKEN', ''),
+        'allowed_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('YETI_API_ALLOWED_IPS', ''))))),
+    ],
+
     'llm' => [
         // 'cli' (Claude Code headless on the owner's plan) now; 'api' later.
         'driver' => env('MAGPIE_LLM_DRIVER', 'cli'),

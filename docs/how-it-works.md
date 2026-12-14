@@ -657,6 +657,14 @@ All settings are in `config/magpie.php` and can be set from `.env`.
 
 ---
 
+### Yeti (read-only API)
+
+The household's Yeti assistant (Core on VM 120) reads the owner's listings through
+`GET /api/yeti/summary`, `GET /api/yeti/listings` (filters: `status`, `rating`, `q`, `since`,
+`include_hidden`, `limit` up to 50) and `GET /api/yeti/listings/{id}`. They take a bearer token
+(`YETI_API_TOKEN`, not a web login) and, if `YETI_API_ALLOWED_IPS` is set, only those caller
+addresses. With the token empty the routes answer 404. Nothing here changes a listing.
+
 ## 12. Safety rules and guarantees
 
 - **Magpie never applies for you.** Nothing in Magpie or on the Chrome side
